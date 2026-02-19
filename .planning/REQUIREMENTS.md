@@ -1,7 +1,7 @@
 # Requirements: Galactic Defenders
 
 **Defined:** 2026-02-19
-**Core Value:** Players experience satisfying wave-based co-op combat — shooting aliens together on a space station must feel fun, responsive, and rewarding from the very first wave.
+**Core Value:** Players experience satisfying wave-based co-op combat -- shooting aliens together on a space station must feel fun, responsive, and rewarding from the very first wave.
 
 ## v1 Requirements
 
@@ -14,22 +14,22 @@ Requirements for initial release. Each maps to roadmap phases.
 - [ ] **INFRA-03**: Player data persists across sessions via ProfileStore with session locking
 - [ ] **INFRA-04**: BindToClose saves all player data safely on server shutdown (parallel saves, 5s safety wait)
 - [ ] **INFRA-05**: Every RemoteEvent handler validates types, enforces cooldowns, and rejects malformed data
-- [ ] **INFRA-06**: All game logic (damage, economy, loot, purchases) runs server-side — clients send intent only
+- [ ] **INFRA-06**: All game logic (damage, economy, loot, purchases) runs server-side -- clients send intent only
 
 ### Combat & Waves
 
 - [ ] **CMBT-01**: Game progresses through 20+ waves of increasing difficulty with escalating enemy count, HP, and speed
-- [ ] **CMBT-02**: Scout enemy type — small, slow, flies directly toward base, low HP, no attack
-- [ ] **CMBT-03**: Hunter enemy type — medium, shoots laser projectiles at players, medium HP
-- [ ] **CMBT-04**: Bomber enemy type — large, slow, drops explosive AoE charges, high HP
-- [ ] **CMBT-05**: Shield Drone enemy type — generates protective shield around nearby aliens, must be destroyed first
-- [ ] **CMBT-06**: Sprinter enemy type — very fast, zigzag flight pattern, low HP, hard to hit
+- [ ] **CMBT-02**: Scout enemy type -- small, slow, flies directly toward base, low HP, no attack
+- [ ] **CMBT-03**: Hunter enemy type -- medium, shoots laser projectiles at players, medium HP
+- [ ] **CMBT-04**: Bomber enemy type -- large, slow, drops explosive AoE charges, high HP
+- [ ] **CMBT-05**: Shield Drone enemy type -- generates protective shield around nearby aliens, must be destroyed first
+- [ ] **CMBT-06**: Sprinter enemy type -- very fast, zigzag flight pattern, low HP, hard to hit
 - [ ] **CMBT-07**: Boss (Mothership) appears every 10 waves with multiple attack phases and weak points
-- [ ] **CMBT-08**: Enemies use custom NPC system (data-driven server, batched client rendering) — not Humanoids
-- [ ] **CMBT-09**: Aliens approach from multiple directions — front, sides, and above
+- [ ] **CMBT-08**: Enemies use custom NPC system (data-driven server, batched client rendering) -- not Humanoids
+- [ ] **CMBT-09**: Aliens approach from multiple directions -- front, sides, and above
 - [ ] **CMBT-10**: Player has 100 HP, takes damage from alien projectiles and collisions
 - [ ] **CMBT-11**: Dead player respawns after 5 seconds in the spawn zone
-- [ ] **CMBT-12**: Base has 1000 HP — aliens that reach the base deal damage to it
+- [ ] **CMBT-12**: Base has 1000 HP -- aliens that reach the base deal damage to it
 - [ ] **CMBT-13**: Game Over when base is destroyed or all players are dead simultaneously
 - [ ] **CMBT-14**: Endless waves after Wave 20 with continuously scaling difficulty for highscore chasing
 - [ ] **CMBT-15**: 30-second intermission between waves with countdown timer display
@@ -37,16 +37,16 @@ Requirements for initial release. Each maps to roadmap phases.
 
 ### Weapons
 
-- [ ] **WEAP-01**: Laser Pistol — free starter weapon, 10 damage, medium fire rate
-- [ ] **WEAP-02**: Plasma Rifle — 25$, 20 damage, medium fire rate, higher damage
-- [ ] **WEAP-03**: Gatling Laser — 50$, 8 damage, very high fire rate, rapid fire
-- [ ] **WEAP-04**: Rocket Launcher — 75$, 80 damage, slow fire rate, AoE explosion
-- [ ] **WEAP-05**: Railgun — 100$, 150 damage, very slow fire rate, penetrates multiple enemies
-- [ ] **WEAP-06**: EMP Blaster — 60$, 5 damage, medium fire rate, disables shields
-- [ ] **WEAP-07**: Frost Ray — 40$, 12 damage, high fire rate, slows enemies
+- [ ] **WEAP-01**: Laser Pistol -- free starter weapon, 10 damage, medium fire rate
+- [ ] **WEAP-02**: Plasma Rifle -- 25$, 20 damage, medium fire rate, higher damage
+- [ ] **WEAP-03**: Gatling Laser -- 50$, 8 damage, very high fire rate, rapid fire
+- [ ] **WEAP-04**: Rocket Launcher -- 75$, 80 damage, slow fire rate, AoE explosion
+- [ ] **WEAP-05**: Railgun -- 100$, 150 damage, very slow fire rate, penetrates multiple enemies
+- [ ] **WEAP-06**: EMP Blaster -- 60$, 5 damage, medium fire rate, disables shields
+- [ ] **WEAP-07**: Frost Ray -- 40$, 12 damage, high fire rate, slows enemies
 - [ ] **WEAP-08**: Player aims and shoots manually in 3D with equipped weapon
 - [ ] **WEAP-09**: Hit detection via server-authoritative raycasting (client sends aim direction, server validates)
-- [ ] **WEAP-10**: Each weapon upgradeable: damage +20%, fire rate +20%, range +30% — max 3 tiers each
+- [ ] **WEAP-10**: Each weapon upgradeable: damage +20%, fire rate +20%, range +30% -- max 3 tiers each
 - [ ] **WEAP-11**: Weapon upgrades purchased with Dollars at the Weapon Shop
 
 ### Economy
@@ -56,7 +56,7 @@ Requirements for initial release. Each maps to roadmap phases.
 - [ ] **ECON-03**: Wave completion bonus: 5 Dollars per surviving player
 - [ ] **ECON-04**: Stars drop from destroyed aliens (10% chance) as glowing collectibles on the field
 - [ ] **ECON-05**: Boss aliens guarantee 3-5 Star drops
-- [ ] **ECON-06**: Stars are first-come-first-serve pickups — any player can collect them
+- [ ] **ECON-06**: Stars are first-come-first-serve pickups -- any player can collect them
 - [ ] **ECON-07**: Dollar and Star balances persist across sessions
 - [ ] **ECON-08**: Weapon Shop NPC sells weapons and upgrades for Dollars
 - [ ] **ECON-09**: Economy model with currency sinks to prevent hyperinflation at high waves
@@ -67,7 +67,7 @@ Requirements for initial release. Each maps to roadmap phases.
 - [ ] **MULT-02**: Lobby area where players wait before game starts (ready system or timer)
 - [ ] **MULT-03**: TeleportService transfers players from lobby to game server
 - [ ] **MULT-04**: Enemy count and strength scales with number of active players
-- [ ] **MULT-05**: Players can join mid-session — new players start with base equipment
+- [ ] **MULT-05**: Players can join mid-session -- new players start with base equipment
 - [ ] **MULT-06**: If a player leaves, enemy difficulty does not reduce
 - [ ] **MULT-07**: MemoryStoreService-based matchmaking for lobby queues
 
@@ -76,9 +76,9 @@ Requirements for initial release. Each maps to roadmap phases.
 - [ ] **MNTZ-01**: Robux shop where players can purchase Dollars with Robux
 - [ ] **MNTZ-02**: Robux shop where players can purchase Stars with Robux
 - [ ] **MNTZ-03**: VIP Game Pass with cosmetic/convenience perks (no direct power advantage)
-- [ ] **MNTZ-04**: 2x Currency Game Pass — doubles Dollar and Star earnings
+- [ ] **MNTZ-04**: 2x Currency Game Pass -- doubles Dollar and Star earnings
 - [ ] **MNTZ-05**: MarketplaceService ProcessReceipt handles all Robux transactions server-side with idempotency
-- [ ] **MNTZ-06**: No pay-to-win — all weapons and gameplay content earnable through gameplay
+- [ ] **MNTZ-06**: No pay-to-win -- all weapons and gameplay content earnable through gameplay
 
 ### UI / HUD
 
@@ -98,17 +98,17 @@ Requirements for initial release. Each maps to roadmap phases.
 
 - [ ] **ENV-01**: Floating space station / asteroid base as the central play area
 - [ ] **ENV-02**: Space skybox with stars, nebulae, and distant planets
-- [ ] **ENV-03**: Retro-futuristic neon art style — neon colors, pixel-inspired effects
+- [ ] **ENV-03**: Retro-futuristic neon art style -- neon colors, pixel-inspired effects
 - [ ] **ENV-04**: Multiple elevated positions and trenches for tactical advantage
 - [ ] **ENV-05**: Clearly marked shop area with Weapon Shop NPC
 - [ ] **ENV-06**: Protected spawn zone for player spawning and preparation
-- [ ] **ENV-07**: Sound design — weapon SFX, enemy death sounds, wave start/end jingles, retro-synth ambient music
+- [ ] **ENV-07**: Sound design -- weapon SFX, enemy death sounds, wave start/end jingles, retro-synth ambient music
 
 ### Player Systems
 
 - [ ] **PLYR-01**: Tutorial waves (1-2 guided waves) teaching movement, shooting, and shop for new players
-- [ ] **PLYR-02**: Wave checkpoint system — player can resume from last boss wave beaten (wave 10, 20, etc.)
-- [ ] **PLYR-03**: Game Over restarts from Wave 1 — player keeps all earned currencies, weapons, and items
+- [ ] **PLYR-02**: Wave checkpoint system -- player can resume from last boss wave beaten (wave 10, 20, etc.)
+- [ ] **PLYR-03**: Game Over restarts from Wave 1 -- player keeps all earned currencies, weapons, and items
 - [ ] **PLYR-04**: Settings menu with graphics quality, audio volume, control sensitivity options
 - [ ] **PLYR-05**: Daily login rewards on 7-day non-punitive cycle (no penalty for missed days)
 - [ ] **PLYR-06**: Promo codes system redeemable for currencies and items
@@ -121,17 +121,17 @@ Deferred to future release. Tracked but not in current roadmap.
 
 ### Pet / Gacha System
 
-- **PET-01**: Egg Shop NPC selling 3 egg tiers (Basic 5★, Rare 15★, Legendary 40★)
+- **PET-01**: Egg Shop NPC selling 3 egg tiers (Basic 5 Stars, Rare 15 Stars, Legendary 40 Stars)
 - **PET-02**: 5 pet rarity tiers (Common, Uncommon, Rare, Epic, Legendary) with weighted drop rates
 - **PET-03**: Pets hover beside player and provide passive combat buffs (damage, fire rate, speed)
 - **PET-04**: 1 active pet at a time, swappable from inventory
 - **PET-05**: Duplicate pets recyclable for Stars (25% of egg price)
-- **PET-06**: PolicyService compliance — visible drop rates, paid random items check
+- **PET-06**: PolicyService compliance -- visible drop rates, paid random items check
 - **PET-07**: Egg hatching animation
 
 ### Advanced Features
 
-- **ADV-01**: Pet fusion/evolution — combine 3 of same tier for 1 of next tier
+- **ADV-01**: Pet fusion/evolution -- combine 3 of same tier for 1 of next tier
 - **ADV-02**: Season/battle pass with free + premium track (30-50 tiers)
 - **ADV-03**: Team roles / class system (Tank, DPS, Support, Engineer)
 - **ADV-04**: Interactive station mechanics (power routing, turret placement, hull repair)
@@ -155,7 +155,7 @@ Explicitly excluded. Documented to prevent scope creep.
 | Chat-based commands | Exploitable, hard to moderate, confusing UX |
 | Infinite/event currencies | Confuses players, dilutes value, becomes useless post-event |
 | Real-time crafting system | Inventory management becomes the game, massive complexity |
-| Flying/jetpack for players | Players stay on the station — core design decision |
+| Flying/jetpack for players | Players stay on the station -- core design decision |
 
 ## Traceability
 
@@ -163,13 +163,93 @@ Which phases cover which requirements. Updated during roadmap creation.
 
 | Requirement | Phase | Status |
 |-------------|-------|--------|
-| (Populated during roadmap creation) | | |
+| INFRA-01 | Phase 1 | Pending |
+| INFRA-02 | Phase 1 | Pending |
+| INFRA-03 | Phase 1 | Pending |
+| INFRA-04 | Phase 1 | Pending |
+| INFRA-05 | Phase 1 | Pending |
+| INFRA-06 | Phase 1 | Pending |
+| ENV-01 | Phase 2 | Pending |
+| ENV-02 | Phase 2 | Pending |
+| ENV-03 | Phase 2 | Pending |
+| ENV-04 | Phase 2 | Pending |
+| ENV-05 | Phase 2 | Pending |
+| ENV-06 | Phase 2 | Pending |
+| ENV-07 | Phase 2 | Pending |
+| CMBT-01 | Phase 3 | Pending |
+| CMBT-02 | Phase 3 | Pending |
+| CMBT-03 | Phase 3 | Pending |
+| CMBT-08 | Phase 3 | Pending |
+| CMBT-09 | Phase 3 | Pending |
+| CMBT-10 | Phase 3 | Pending |
+| CMBT-11 | Phase 3 | Pending |
+| CMBT-12 | Phase 3 | Pending |
+| CMBT-13 | Phase 3 | Pending |
+| CMBT-15 | Phase 3 | Pending |
+| CMBT-16 | Phase 3 | Pending |
+| WEAP-01 | Phase 4 | Pending |
+| WEAP-02 | Phase 4 | Pending |
+| WEAP-03 | Phase 4 | Pending |
+| WEAP-04 | Phase 4 | Pending |
+| WEAP-05 | Phase 4 | Pending |
+| WEAP-06 | Phase 4 | Pending |
+| WEAP-07 | Phase 4 | Pending |
+| WEAP-08 | Phase 4 | Pending |
+| WEAP-09 | Phase 4 | Pending |
+| HUD-01 | Phase 5 | Pending |
+| HUD-02 | Phase 5 | Pending |
+| HUD-03 | Phase 5 | Pending |
+| HUD-04 | Phase 5 | Pending |
+| HUD-05 | Phase 5 | Pending |
+| HUD-06 | Phase 5 | Pending |
+| HUD-07 | Phase 5 | Pending |
+| HUD-08 | Phase 5 | Pending |
+| HUD-09 | Phase 5 | Pending |
+| HUD-10 | Phase 5 | Pending |
+| HUD-11 | Phase 5 | Pending |
+| CMBT-04 | Phase 6 | Pending |
+| CMBT-05 | Phase 6 | Pending |
+| CMBT-06 | Phase 6 | Pending |
+| CMBT-07 | Phase 6 | Pending |
+| CMBT-14 | Phase 6 | Pending |
+| ECON-01 | Phase 7 | Pending |
+| ECON-02 | Phase 7 | Pending |
+| ECON-03 | Phase 7 | Pending |
+| ECON-04 | Phase 7 | Pending |
+| ECON-05 | Phase 7 | Pending |
+| ECON-06 | Phase 7 | Pending |
+| ECON-07 | Phase 7 | Pending |
+| ECON-08 | Phase 7 | Pending |
+| ECON-09 | Phase 7 | Pending |
+| WEAP-10 | Phase 7 | Pending |
+| WEAP-11 | Phase 7 | Pending |
+| MULT-01 | Phase 8 | Pending |
+| MULT-02 | Phase 8 | Pending |
+| MULT-03 | Phase 8 | Pending |
+| MULT-04 | Phase 8 | Pending |
+| MULT-05 | Phase 8 | Pending |
+| MULT-06 | Phase 8 | Pending |
+| MULT-07 | Phase 8 | Pending |
+| MNTZ-01 | Phase 9 | Pending |
+| MNTZ-02 | Phase 9 | Pending |
+| MNTZ-03 | Phase 9 | Pending |
+| MNTZ-04 | Phase 9 | Pending |
+| MNTZ-05 | Phase 9 | Pending |
+| MNTZ-06 | Phase 9 | Pending |
+| PLYR-01 | Phase 10 | Pending |
+| PLYR-02 | Phase 10 | Pending |
+| PLYR-03 | Phase 10 | Pending |
+| PLYR-04 | Phase 10 | Pending |
+| PLYR-05 | Phase 10 | Pending |
+| PLYR-06 | Phase 10 | Pending |
+| PLYR-07 | Phase 10 | Pending |
+| PLYR-08 | Phase 10 | Pending |
 
 **Coverage:**
-- v1 requirements: 63 total
-- Mapped to phases: 0
-- Unmapped: 63
+- v1 requirements: 81 total
+- Mapped to phases: 81
+- Unmapped: 0
 
 ---
 *Requirements defined: 2026-02-19*
-*Last updated: 2026-02-19 after initial definition*
+*Last updated: 2026-02-19 after roadmap creation*

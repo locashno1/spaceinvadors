@@ -1,0 +1,210 @@
+# Roadmap: Galactic Defenders
+
+## Overview
+
+Galactic Defenders is built in 10 phases, progressing from technical foundation through environment, combat, weapons, UI, enemy variety, economy, multiplayer, monetization, and player systems. Each phase delivers a coherent, testable capability. The first four phases establish a playable single-player combat loop. Phases 5-7 add depth (full HUD, all enemies, economy). Phases 8-10 layer on multiplayer, monetization, and retention systems. By the end, 8 players can co-op defend a neon space station against 20+ waves of aliens, earn currencies, buy weapons and upgrades, purchase Robux items, and chase highscores.
+
+## Phases
+
+**Phase Numbering:**
+- Integer phases (1, 2, 3): Planned milestone work
+- Decimal phases (2.1, 2.2): Urgent insertions (marked with INSERTED)
+
+Decimal phases appear between their surrounding integers in numeric order.
+
+- [ ] **Phase 1: Foundation & Infrastructure** - Rojo/Wally project setup, ProfileStore data persistence, server-authoritative architecture, RemoteEvent validation
+- [ ] **Phase 2: Space Station Environment** - Floating station arena, space skybox, neon art style, shop area, spawn zone, tactical positions, sound design
+- [ ] **Phase 3: Core Combat Loop** - Wave system, GameManager state machine, custom NPC enemies (Scout + Hunter), player HP/death, base HP, intermission timer
+- [ ] **Phase 4: Weapons & Shooting** - 7 distinct weapons, manual aiming, server-authoritative raycasting, hit detection, weapon stats and effects
+- [ ] **Phase 5: HUD & Player Interface** - Full heads-up display with HP bars, currency counters, weapon display, wave info, killfeed, scoreboard, camera modes, mobile UI
+- [ ] **Phase 6: Enemy Variety & Bosses** - Bomber, Shield Drone, Sprinter enemy types, Mothership boss every 10 waves, endless mode after Wave 20
+- [ ] **Phase 7: Economy & Progression** - Dual currency earn/spend loops, weapon upgrades, Weapon Shop NPC, Star drops and pickups, economy balancing
+- [ ] **Phase 8: Multiplayer & Lobby** - 8-player servers, lobby with ready system, TeleportService transfers, enemy scaling, mid-session join, matchmaking
+- [ ] **Phase 9: Monetization** - Robux shop for Dollars and Stars, VIP Game Pass, 2x Currency Pass, ProcessReceipt handling, no pay-to-win compliance
+- [ ] **Phase 10: Player Systems & Polish** - Tutorial waves, wave checkpoints, game over flow, settings menu, daily rewards, promo codes, achievements, highscores
+
+## Phase Details
+
+### Phase 1: Foundation & Infrastructure
+**Goal**: A working Rojo/Wally project with persistent player data, server-authoritative architecture, and validated client-server communication -- the technical bedrock everything else builds on
+**Depends on**: Nothing (first phase)
+**Requirements**: INFRA-01, INFRA-02, INFRA-03, INFRA-04, INFRA-05, INFRA-06
+**Success Criteria** (what must be TRUE):
+  1. Developer can sync project files between filesystem and Roblox Studio via Rojo, and install dependencies via Wally
+  2. Player data (currencies, inventory, stats) persists correctly across sessions -- rejoining the game shows previously saved state
+  3. Rapid server shutdown (BindToClose) saves all 8 players' data without loss
+  4. Malformed or exploitative RemoteEvent calls from clients are rejected and logged, never processed
+  5. All game logic (damage, economy, loot) executes server-side -- clients send intent only
+**Plans**: TBD
+
+Plans:
+- [ ] 01-01: TBD
+- [ ] 01-02: TBD
+- [ ] 01-03: TBD
+
+### Phase 2: Space Station Environment
+**Goal**: Players spawn into a visually compelling retro-futuristic space station arena with distinct functional zones, ready to host combat
+**Depends on**: Phase 1
+**Requirements**: ENV-01, ENV-02, ENV-03, ENV-04, ENV-05, ENV-06, ENV-07
+**Success Criteria** (what must be TRUE):
+  1. Player spawns on a floating space station surrounded by a space skybox with stars, nebulae, and distant planets
+  2. Station has distinct neon-lit zones: spawn area (safe), shop area (with NPC placeholder), and combat area with elevated positions and trenches
+  3. The retro-futuristic neon art style is visually cohesive -- neon colors, glowing elements, pixel-inspired effects throughout the station
+  4. Sound design is present: ambient retro-synth music plays, spatial audio responds to player position
+**Plans**: TBD
+
+Plans:
+- [ ] 02-01: TBD
+- [ ] 02-02: TBD
+
+### Phase 3: Core Combat Loop
+**Goal**: Players experience the fundamental wave-based combat loop -- aliens spawn, approach from multiple directions, damage the base, players take damage and respawn, waves escalate in difficulty with intermissions between them
+**Depends on**: Phase 2
+**Requirements**: CMBT-01, CMBT-02, CMBT-03, CMBT-08, CMBT-09, CMBT-10, CMBT-11, CMBT-12, CMBT-13, CMBT-15, CMBT-16
+**Success Criteria** (what must be TRUE):
+  1. Waves of aliens spawn and approach the station from front, sides, and above with increasing count, HP, and speed each wave
+  2. Two enemy types are functional: Scouts fly directly toward the base, Hunters shoot laser projectiles at players
+  3. Enemies use a custom NPC system (not Humanoids) with server-side data tables and batched client rendering at 10Hz -- server maintains 30+ Hz heartbeat with 50+ active enemies
+  4. Player has 100 HP, takes damage from alien projectiles and collisions, and respawns after 5 seconds in the spawn zone when killed
+  5. Base has 1000 HP, takes damage from aliens that reach it, and Game Over triggers when base is destroyed or all players die simultaneously
+**Plans**: TBD
+
+Plans:
+- [ ] 03-01: TBD
+- [ ] 03-02: TBD
+- [ ] 03-03: TBD
+
+### Phase 4: Weapons & Shooting
+**Goal**: Players can aim and shoot with 7 distinct weapons, each with unique damage, fire rate, range, and special effects -- combat feels responsive and satisfying
+**Depends on**: Phase 3
+**Requirements**: WEAP-01, WEAP-02, WEAP-03, WEAP-04, WEAP-05, WEAP-06, WEAP-07, WEAP-08, WEAP-09
+**Success Criteria** (what must be TRUE):
+  1. Player starts with a free Laser Pistol and can aim and shoot manually in 3D space
+  2. All 7 weapons are functional with distinct stats: Laser Pistol, Plasma Rifle, Gatling Laser, Rocket Launcher (AoE), Railgun (penetration), EMP Blaster (shield disable), Frost Ray (slow)
+  3. Hit detection uses server-authoritative raycasting -- client sends aim direction, server validates and applies damage
+  4. Each weapon's special effect works correctly: explosions deal AoE, railgun penetrates multiple enemies, EMP disables shields, frost slows targets
+**Plans**: TBD
+
+Plans:
+- [ ] 04-01: TBD
+- [ ] 04-02: TBD
+- [ ] 04-03: TBD
+
+### Phase 5: HUD & Player Interface
+**Goal**: Players have full situational awareness through a comprehensive heads-up display showing health, base status, currencies, weapon info, wave progress, kills, and scores -- with mobile-friendly layout and camera options
+**Depends on**: Phase 4
+**Requirements**: HUD-01, HUD-02, HUD-03, HUD-04, HUD-05, HUD-06, HUD-07, HUD-08, HUD-09, HUD-10, HUD-11
+**Success Criteria** (what must be TRUE):
+  1. Player sees HP bar (top-left), base HP bar (top-center, prominent), Dollar counter (top-right), Star counter (next to Dollars), and active weapon with ammo/cooldown (bottom-center) at all times during gameplay
+  2. Wave information ("WAVE 12 / ENEMIES: 23 REMAINING") displays under base HP during combat, and countdown timer ("WAVE 7 STARTS IN 15...") displays between waves
+  3. Killfeed on the right side shows who destroyed which enemy, and Tab key opens scoreboard showing kills, dollars, and wave per player
+  4. Player can switch between First-Person and Third-Person camera at will
+  5. All UI elements are mobile-compatible with touch-friendly buttons (min 44px) and responsive layouts that work across screen sizes
+**Plans**: TBD
+
+Plans:
+- [ ] 05-01: TBD
+- [ ] 05-02: TBD
+- [ ] 05-03: TBD
+
+### Phase 6: Enemy Variety & Bosses
+**Goal**: Combat has full tactical depth with 6 enemy types requiring different strategies, a multi-phase Mothership boss every 10 waves, and endless scaling difficulty after Wave 20 for highscore chasing
+**Depends on**: Phase 4
+**Requirements**: CMBT-04, CMBT-05, CMBT-06, CMBT-07, CMBT-14
+**Success Criteria** (what must be TRUE):
+  1. Three new enemy types are functional: Bomber (drops AoE charges), Shield Drone (protects nearby aliens, must be killed first), Sprinter (fast zigzag, hard to hit)
+  2. Mothership boss appears every 10 waves with multiple attack phases and targetable weak points -- requires coordination and strategy to defeat
+  3. After Wave 20, endless waves continue with continuously scaling difficulty, enabling highscore competition
+**Plans**: TBD
+
+Plans:
+- [ ] 06-01: TBD
+- [ ] 06-02: TBD
+
+### Phase 7: Economy & Progression
+**Goal**: Players earn Dollars and Stars through combat, spend them on weapons and upgrades at the shop, and experience a balanced progression curve that rewards play without hyperinflation
+**Depends on**: Phase 4, Phase 5
+**Requirements**: ECON-01, ECON-02, ECON-03, ECON-04, ECON-05, ECON-06, ECON-07, ECON-08, ECON-09, WEAP-10, WEAP-11
+**Success Criteria** (what must be TRUE):
+  1. Player earns Dollars per kill (1 per alien, 10 per boss, 5 wave completion bonus per survivor) and Stars from glowing field pickups (10% alien drop chance, 3-5 guaranteed from bosses)
+  2. Stars are first-come-first-serve physical pickups on the battlefield that any player can collect
+  3. Weapon Shop NPC sells all 7 weapons for Dollars and offers 3-tier upgrades (damage +20%, fire rate +20%, range +30%) purchasable with Dollars
+  4. Dollar and Star balances persist across sessions -- player keeps all earned currency after Game Over
+  5. Economy has modeled currency sinks that prevent hyperinflation at high waves -- earning rates stay bounded
+**Plans**: TBD
+
+Plans:
+- [ ] 07-01: TBD
+- [ ] 07-02: TBD
+- [ ] 07-03: TBD
+
+### Phase 8: Multiplayer & Lobby
+**Goal**: Up to 8 players can matchmake through a lobby, teleport into a game server together, and fight aliens cooperatively with difficulty that scales to player count -- including mid-session joins
+**Depends on**: Phase 7
+**Requirements**: MULT-01, MULT-02, MULT-03, MULT-04, MULT-05, MULT-06, MULT-07
+**Success Criteria** (what must be TRUE):
+  1. Players enter a lobby area and can ready up or wait for a timer to start the game, then teleport together to a game server
+  2. Enemy count and strength scales up with the number of active players -- more players means harder waves
+  3. New players can join a game mid-session with base equipment, and enemy difficulty does not decrease when a player leaves
+  4. MemoryStoreService-based matchmaking fills lobbies efficiently across servers
+**Plans**: TBD
+
+Plans:
+- [ ] 08-01: TBD
+- [ ] 08-02: TBD
+- [ ] 08-03: TBD
+
+### Phase 9: Monetization
+**Goal**: Players can optionally spend Robux to purchase currencies and convenience passes, with all transactions handled securely server-side -- no gameplay content is locked behind payment
+**Depends on**: Phase 7
+**Requirements**: MNTZ-01, MNTZ-02, MNTZ-03, MNTZ-04, MNTZ-05, MNTZ-06
+**Success Criteria** (what must be TRUE):
+  1. Player can purchase Dollars and Stars with Robux through an in-game shop interface
+  2. VIP Game Pass provides cosmetic/convenience perks with no direct power advantage
+  3. 2x Currency Game Pass doubles Dollar and Star earnings from gameplay
+  4. All Robux transactions are processed server-side via MarketplaceService ProcessReceipt with idempotency -- no duplicate grants, no lost purchases
+  5. All weapons and gameplay content remain earnable through gameplay alone -- no pay-to-win
+**Plans**: TBD
+
+Plans:
+- [ ] 09-01: TBD
+- [ ] 09-02: TBD
+
+### Phase 10: Player Systems & Polish
+**Goal**: New players are guided through tutorial waves, returning players resume from checkpoints, and all players benefit from retention systems (daily rewards, promo codes, achievements) and quality-of-life settings
+**Depends on**: Phase 8
+**Requirements**: PLYR-01, PLYR-02, PLYR-03, PLYR-04, PLYR-05, PLYR-06, PLYR-07, PLYR-08
+**Success Criteria** (what must be TRUE):
+  1. First-time players experience 1-2 guided tutorial waves teaching movement, shooting, and the shop before entering regular waves
+  2. Returning players can resume from the last boss wave beaten (wave 10, 20, etc.) -- progress checkpoints persist across sessions
+  3. Game Over restarts from Wave 1 but player keeps all earned currencies, weapons, and items
+  4. Player can access settings menu to adjust graphics quality, audio volume, and control sensitivity
+  5. Daily login rewards (7-day non-punitive cycle), redeemable promo codes, achievement badges (kill/wave milestones), and per-player highscore tracking are all functional
+**Plans**: TBD
+
+Plans:
+- [ ] 10-01: TBD
+- [ ] 10-02: TBD
+- [ ] 10-03: TBD
+
+## Progress
+
+**Execution Order:**
+Phases execute in numeric order: 1 -> 2 -> 3 -> 4 -> 5 -> 6 -> 7 -> 8 -> 9 -> 10
+
+| Phase | Plans Complete | Status | Completed |
+|-------|----------------|--------|-----------|
+| 1. Foundation & Infrastructure | 0/3 | Not started | - |
+| 2. Space Station Environment | 0/2 | Not started | - |
+| 3. Core Combat Loop | 0/3 | Not started | - |
+| 4. Weapons & Shooting | 0/3 | Not started | - |
+| 5. HUD & Player Interface | 0/3 | Not started | - |
+| 6. Enemy Variety & Bosses | 0/2 | Not started | - |
+| 7. Economy & Progression | 0/3 | Not started | - |
+| 8. Multiplayer & Lobby | 0/3 | Not started | - |
+| 9. Monetization | 0/2 | Not started | - |
+| 10. Player Systems & Polish | 0/3 | Not started | - |
+
+---
+*Roadmap created: 2026-02-19*
+*Last updated: 2026-02-19*
