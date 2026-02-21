@@ -1,0 +1,5 @@
+[tools]
+rojo = "rojo-rbx/rojo@7.*"
+wally = "UpliftGames/wally@*"
+selene = "Kampfkarren/selene@*"
+stylua = "JohnnyMorganz/StyLua@*"

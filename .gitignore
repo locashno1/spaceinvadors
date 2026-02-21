@@ -1,0 +1,17 @@
+# Wally packages (regenerated via `wally install`)
+Packages/
+ServerPackages/
+
+# Roblox place files (built, not source)
+*.rbxl
+*.rbxlx
+
+# Selene generated
+roblox.yml
+
+# OS files
+.DS_Store
+Thumbs.db
+
+# IDE
+.vscode/settings.json
