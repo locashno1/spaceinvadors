@@ -38,7 +38,7 @@ Decimal phases appear between their surrounding integers in numeric order.
 **Plans:** 3 plans
 
 Plans:
-- [ ] 01-01-PLAN.md -- Project scaffolding (Rojo/Wally config, toolchain) and shared data modules (schema, config, remotes, validators)
+- [x] 01-01-PLAN.md -- Project scaffolding (Rojo/Wally config, toolchain) and shared data modules (schema, config, remotes, validators)
 - [ ] 01-02-PLAN.md -- Server bootstrap, DataService (ProfileStore persistence), and RemoteService (validation middleware)
 - [ ] 01-03-PLAN.md -- Client bootstrap, LoadingController, and branded loading screen with neon aesthetic
 
@@ -194,7 +194,7 @@ Phases execute in numeric order: 1 -> 2 -> 3 -> 4 -> 5 -> 6 -> 7 -> 8 -> 9 -> 10
 
 | Phase | Plans Complete | Status | Completed |
 |-------|----------------|--------|-----------|
-| 1. Foundation & Infrastructure | 0/3 | Planned | - |
+| 1. Foundation & Infrastructure | 1/3 | In Progress | - |
 | 2. Space Station Environment | 0/2 | Not started | - |
 | 3. Core Combat Loop | 0/3 | Not started | - |
 | 4. Weapons & Shooting | 0/3 | Not started | - |
@@ -207,4 +207,4 @@ Phases execute in numeric order: 1 -> 2 -> 3 -> 4 -> 5 -> 6 -> 7 -> 8 -> 9 -> 10
 
 ---
 *Roadmap created: 2026-02-19*
-*Last updated: 2026-02-20*
+*Last updated: 2026-02-21*
