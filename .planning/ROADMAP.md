@@ -12,7 +12,7 @@ Galactic Defenders is built in 10 phases, progressing from technical foundation 
 
 Decimal phases appear between their surrounding integers in numeric order.
 
-- [ ] **Phase 1: Foundation & Infrastructure** - Rojo/Wally project setup, ProfileStore data persistence, server-authoritative architecture, RemoteEvent validation
+- [x] **Phase 1: Foundation & Infrastructure** - Rojo/Wally project setup, ProfileStore data persistence, server-authoritative architecture, RemoteEvent validation
 - [ ] **Phase 2: Space Station Environment** - Floating station arena, space skybox, neon art style, shop area, spawn zone, tactical positions, sound design
 - [ ] **Phase 3: Core Combat Loop** - Wave system, GameManager state machine, custom NPC enemies (Scout + Hunter), player HP/death, base HP, intermission timer
 - [ ] **Phase 4: Weapons & Shooting** - 7 distinct weapons, manual aiming, server-authoritative raycasting, hit detection, weapon stats and effects
@@ -39,8 +39,8 @@ Decimal phases appear between their surrounding integers in numeric order.
 
 Plans:
 - [x] 01-01-PLAN.md -- Project scaffolding (Rojo/Wally config, toolchain) and shared data modules (schema, config, remotes, validators)
-- [ ] 01-02-PLAN.md -- Server bootstrap, DataService (ProfileStore persistence), and RemoteService (validation middleware)
-- [ ] 01-03-PLAN.md -- Client bootstrap, LoadingController, and branded loading screen with neon aesthetic
+- [x] 01-02-PLAN.md -- Server bootstrap, DataService (ProfileStore persistence), and RemoteService (validation middleware)
+- [x] 01-03-PLAN.md -- Client bootstrap, LoadingController, and branded loading screen with neon aesthetic
 
 ### Phase 2: Space Station Environment
 **Goal**: Players spawn into a visually compelling retro-futuristic space station arena with distinct functional zones, ready to host combat
@@ -194,7 +194,7 @@ Phases execute in numeric order: 1 -> 2 -> 3 -> 4 -> 5 -> 6 -> 7 -> 8 -> 9 -> 10
 
 | Phase | Plans Complete | Status | Completed |
 |-------|----------------|--------|-----------|
-| 1. Foundation & Infrastructure | 1/3 | In Progress | - |
+| 1. Foundation & Infrastructure | 3/3 | Complete | 2026-02-21 |
 | 2. Space Station Environment | 0/2 | Not started | - |
 | 3. Core Combat Loop | 0/3 | Not started | - |
 | 4. Weapons & Shooting | 0/3 | Not started | - |
