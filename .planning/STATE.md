@@ -10,28 +10,28 @@ See: .planning/PROJECT.md (updated 2026-02-19)
 ## Current Position
 
 Phase: 1 of 10 (Foundation & Infrastructure)
-Plan: 1 of 3 in current phase
-Status: Executing phase
-Last activity: 2026-02-21 -- Completed 01-01 (Project Scaffold & Shared Data)
+Plan: 3 of 3 in current phase
+Status: Phase complete
+Last activity: 2026-02-21 -- Completed 01-03 (Client Bootstrap & Loading Screen)
 
-Progress: [#.........] 3%
+Progress: [#.........] 10%
 
 ## Performance Metrics
 
 **Velocity:**
-- Total plans completed: 1
+- Total plans completed: 3
 - Average duration: 4 min
-- Total execution time: 0.07 hours
+- Total execution time: 0.2 hours
 
 **By Phase:**
 
 | Phase | Plans | Total | Avg/Plan |
 |-------|-------|-------|----------|
-| 01-foundation-infrastructure | 1 | 4 min | 4 min |
+| 01-foundation-infrastructure | 3 | 12 min | 4 min |
 
 **Recent Trend:**
-- Last 5 plans: 01-01 (4 min)
-- Trend: Starting
+- Last 5 plans: 01-01 (4 min), 01-02 (4 min), 01-03 (4 min)
+- Trend: Consistent
 
 *Updated after each plan completion*
 
@@ -49,6 +49,14 @@ Recent decisions affecting current work:
 - 01-01: RemoteDefinitions uses typed registry pattern with t-library validators
 - 01-01: GameConfig centralizes all constants with commented future-phase placeholders
 - 01-01: DataTypes module re-exports types for decoupled importing
+- 01-02: DataService is the sole ProfileStore gateway -- no other module touches DataStoreService
+- 01-02: RemoteService silently rejects bad/rate-limited data with server-side warn (no client error info)
+- 01-02: BindToClose explicitly ends all sessions as safety net alongside ProfileStore internal handling
+- 01-02: Per-player per-event cooldown tracking with os.clock for rate limiting
+- 01-02: UpdateData callback pattern for safe traceable data mutations
+- 01-03: LoadingController creates ClientDataReady BindableEvent as bridge to loading screen
+- 01-03: 35s safety timeout in LoadingController covers server-side failure edge case
+- 01-03: All WaitForChild calls use explicit timeout -- no infinite waits anywhere
 
 ### Pending Todos
 
@@ -61,5 +69,5 @@ None yet.
 ## Session Continuity
 
 Last session: 2026-02-21
-Stopped at: Completed 01-01-PLAN.md
+Stopped at: Completed 01-03-PLAN.md (Phase 1 complete)
 Resume file: None
