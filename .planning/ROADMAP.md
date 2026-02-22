@@ -13,7 +13,7 @@ Galactic Defenders is built in 10 phases, progressing from technical foundation 
 Decimal phases appear between their surrounding integers in numeric order.
 
 - [x] **Phase 1: Foundation & Infrastructure** - Rojo/Wally project setup, ProfileStore data persistence, server-authoritative architecture, RemoteEvent validation
-- [ ] **Phase 2: Space Station Environment** - Floating station arena, space skybox, neon art style, shop area, spawn zone, tactical positions, sound design
+- [x] **Phase 2: Space Station Environment** - Floating station arena, space skybox, neon art style, shop area, spawn zone, tactical positions, sound design
 - [ ] **Phase 3: Core Combat Loop** - Wave system, GameManager state machine, custom NPC enemies (Scout + Hunter), player HP/death, base HP, intermission timer
 - [ ] **Phase 4: Weapons & Shooting** - 7 distinct weapons, manual aiming, server-authoritative raycasting, hit detection, weapon stats and effects
 - [ ] **Phase 5: HUD & Player Interface** - Full heads-up display with HP bars, currency counters, weapon display, wave info, killfeed, scoreboard, camera modes, mobile UI
@@ -54,7 +54,7 @@ Plans:
 **Plans:** 2 plans
 
 Plans:
-- [ ] 02-01-PLAN.md -- Station environment: EnvironmentService with lighting/skybox, station base geometry, three functional zones (spawn, shop, combat), tactical platforms/ramps, blast door, neon art style
+- [x] 02-01-PLAN.md -- Station environment: EnvironmentService with lighting/skybox, station base geometry, three functional zones (spawn, shop, combat), tactical platforms/ramps, blast door, neon art style
 - [x] 02-02-PLAN.md -- Audio system: AudioService with SoundGroup hierarchy, chiptune music with calm/combat crossfade, spatial ambient sounds, wave jingles, SFX framework
 
 ### Phase 3: Core Combat Loop
@@ -195,7 +195,7 @@ Phases execute in numeric order: 1 -> 2 -> 3 -> 4 -> 5 -> 6 -> 7 -> 8 -> 9 -> 10
 | Phase | Plans Complete | Status | Completed |
 |-------|----------------|--------|-----------|
 | 1. Foundation & Infrastructure | 3/3 | Complete | 2026-02-21 |
-| 2. Space Station Environment | 1/2 | In progress | - |
+| 2. Space Station Environment | 2/2 | Complete | 2026-02-22 |
 | 3. Core Combat Loop | 0/3 | Not started | - |
 | 4. Weapons & Shooting | 0/3 | Not started | - |
 | 5. HUD & Player Interface | 0/3 | Not started | - |

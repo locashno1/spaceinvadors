@@ -96,12 +96,12 @@ Requirements for initial release. Each maps to roadmap phases.
 
 ### Environment
 
-- [ ] **ENV-01**: Floating space station / asteroid base as the central play area
-- [ ] **ENV-02**: Space skybox with stars, nebulae, and distant planets
-- [ ] **ENV-03**: Retro-futuristic neon art style -- neon colors, pixel-inspired effects
-- [ ] **ENV-04**: Multiple elevated positions and trenches for tactical advantage
-- [ ] **ENV-05**: Clearly marked shop area with Weapon Shop NPC
-- [ ] **ENV-06**: Protected spawn zone for player spawning and preparation
+- [x] **ENV-01**: Floating space station / asteroid base as the central play area
+- [x] **ENV-02**: Space skybox with stars, nebulae, and distant planets
+- [x] **ENV-03**: Retro-futuristic neon art style -- neon colors, pixel-inspired effects
+- [x] **ENV-04**: Multiple elevated positions and trenches for tactical advantage
+- [x] **ENV-05**: Clearly marked shop area with Weapon Shop NPC
+- [x] **ENV-06**: Protected spawn zone for player spawning and preparation
 - [x] **ENV-07**: Sound design -- weapon SFX, enemy death sounds, wave start/end jingles, retro-synth ambient music
 
 ### Player Systems
@@ -169,12 +169,12 @@ Which phases cover which requirements. Updated during roadmap creation.
 | INFRA-04 | Phase 1 | Pending |
 | INFRA-05 | Phase 1 | Pending |
 | INFRA-06 | Phase 1 | Pending |
-| ENV-01 | Phase 2 | Pending |
-| ENV-02 | Phase 2 | Pending |
-| ENV-03 | Phase 2 | Pending |
-| ENV-04 | Phase 2 | Pending |
-| ENV-05 | Phase 2 | Pending |
-| ENV-06 | Phase 2 | Pending |
+| ENV-01 | Phase 2 | Complete |
+| ENV-02 | Phase 2 | Complete |
+| ENV-03 | Phase 2 | Complete |
+| ENV-04 | Phase 2 | Complete |
+| ENV-05 | Phase 2 | Complete |
+| ENV-06 | Phase 2 | Complete |
 | ENV-07 | Phase 2 | Complete |
 | CMBT-01 | Phase 3 | Pending |
 | CMBT-02 | Phase 3 | Pending |
