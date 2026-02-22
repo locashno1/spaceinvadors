@@ -41,6 +41,62 @@ GameConfig.DAILY_REWARD_CYCLE = 7 -- Days in the reward cycle
 GameConfig.CHECKPOINT_INTERVAL = 10 -- Checkpoint every N waves (10, 20, 30...)
 
 ----------------------------------------------------------------------
+-- Phase 2: Environment
+----------------------------------------------------------------------
+
+GameConfig.STATION = {
+	LENGTH = 280, -- Studs (Z-axis, front-to-back)
+	WIDTH = 160, -- Studs (X-axis, side-to-side)
+	FLOOR_THICKNESS = 4, -- Studs
+	WALL_HEIGHT = 20, -- Studs
+	WALL_THICKNESS = 3, -- Studs
+}
+
+GameConfig.COLORS = {
+	-- Main surfaces (dark, clean)
+	FLOOR = Color3.fromRGB(30, 30, 40),
+	WALL = Color3.fromRGB(35, 30, 45),
+	HULL = Color3.fromRGB(25, 20, 35),
+	-- Neon accents (synthwave palette)
+	CYAN = Color3.fromRGB(0, 220, 255),
+	MAGENTA = Color3.fromRGB(255, 0, 180),
+	PURPLE = Color3.fromRGB(160, 50, 255),
+	-- Decorative
+	PLATFORM = Color3.fromRGB(40, 35, 55),
+	COVER = Color3.fromRGB(45, 40, 55),
+}
+
+GameConfig.NEON_STRIP = {
+	THICKNESS = 0.4, -- Studs (thin accent strips)
+	LIGHT_BRIGHTNESS = 1,
+	LIGHT_RANGE = 8,
+}
+
+GameConfig.SKYBOX = {
+	STAR_COUNT = 5000,
+	-- Placeholder IDs -- replace with verified assets or fallback to StarCount-only
+	TEXTURE_BK = "rbxassetid://0",
+	TEXTURE_DN = "rbxassetid://0",
+	TEXTURE_FT = "rbxassetid://0",
+	TEXTURE_LF = "rbxassetid://0",
+	TEXTURE_RT = "rbxassetid://0",
+	TEXTURE_UP = "rbxassetid://0",
+}
+
+-- Phase 2: Audio Asset IDs (placeholder -- replace with verified Roblox audio IDs)
+GameConfig.AUDIO = {
+	MUSIC_CALM = "rbxassetid://0", -- Chiptune ambient/calm track
+	MUSIC_COMBAT = "rbxassetid://0", -- Chiptune combat/intense track
+	AMBIENT_HUM = "rbxassetid://0", -- Mechanical station hum
+	AMBIENT_BEEP = "rbxassetid://0", -- Distant electronic beeps
+	JINGLE_WAVE_START = "rbxassetid://0", -- Arcade-style wave start fanfare
+	JINGLE_WAVE_END = "rbxassetid://0", -- Arcade-style wave end fanfare
+	VOLUME_MUSIC = 0.5,
+	VOLUME_AMBIENT = 0.3,
+	VOLUME_SFX = 0.7,
+}
+
+----------------------------------------------------------------------
 -- Future Phase Placeholders (uncomment and fill when implementing)
 ----------------------------------------------------------------------
 
