@@ -51,11 +51,11 @@ Plans:
   2. Station has distinct neon-lit zones: spawn area (safe), shop area (with NPC placeholder), and combat area with elevated positions and trenches
   3. The retro-futuristic neon art style is visually cohesive -- neon colors, glowing elements, pixel-inspired effects throughout the station
   4. Sound design is present: ambient retro-synth music plays, spatial audio responds to player position
-**Plans**: TBD
+**Plans:** 2 plans
 
 Plans:
-- [ ] 02-01: TBD
-- [ ] 02-02: TBD
+- [ ] 02-01-PLAN.md -- Station environment: EnvironmentService with lighting/skybox, station base geometry, three functional zones (spawn, shop, combat), tactical platforms/ramps, blast door, neon art style
+- [ ] 02-02-PLAN.md -- Audio system: AudioService with SoundGroup hierarchy, chiptune music with calm/combat crossfade, spatial ambient sounds, wave jingles, SFX framework
 
 ### Phase 3: Core Combat Loop
 **Goal**: Players experience the fundamental wave-based combat loop -- aliens spawn, approach from multiple directions, damage the base, players take damage and respawn, waves escalate in difficulty with intermissions between them
