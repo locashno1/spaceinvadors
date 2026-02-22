@@ -102,7 +102,7 @@ Requirements for initial release. Each maps to roadmap phases.
 - [ ] **ENV-04**: Multiple elevated positions and trenches for tactical advantage
 - [ ] **ENV-05**: Clearly marked shop area with Weapon Shop NPC
 - [ ] **ENV-06**: Protected spawn zone for player spawning and preparation
-- [ ] **ENV-07**: Sound design -- weapon SFX, enemy death sounds, wave start/end jingles, retro-synth ambient music
+- [x] **ENV-07**: Sound design -- weapon SFX, enemy death sounds, wave start/end jingles, retro-synth ambient music
 
 ### Player Systems
 
@@ -175,7 +175,7 @@ Which phases cover which requirements. Updated during roadmap creation.
 | ENV-04 | Phase 2 | Pending |
 | ENV-05 | Phase 2 | Pending |
 | ENV-06 | Phase 2 | Pending |
-| ENV-07 | Phase 2 | Pending |
+| ENV-07 | Phase 2 | Complete |
 | CMBT-01 | Phase 3 | Pending |
 | CMBT-02 | Phase 3 | Pending |
 | CMBT-03 | Phase 3 | Pending |

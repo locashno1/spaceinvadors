@@ -5,32 +5,33 @@
 See: .planning/PROJECT.md (updated 2026-02-19)
 
 **Core value:** Players experience satisfying wave-based co-op combat -- shooting aliens together on a space station must feel fun, responsive, and rewarding from the very first wave.
-**Current focus:** Phase 1: Foundation & Infrastructure
+**Current focus:** Phase 2: Space Station Environment
 
 ## Current Position
 
-Phase: 1 of 10 (Foundation & Infrastructure)
-Plan: 3 of 3 in current phase
-Status: Phase complete
-Last activity: 2026-02-21 -- Completed 01-03 (Client Bootstrap & Loading Screen)
+Phase: 2 of 10 (Space Station Environment)
+Plan: 2 of 2 in current phase
+Status: In progress (02-02 complete, 02-01 pending)
+Last activity: 2026-02-22 -- Completed 02-02 (Audio Service)
 
-Progress: [#.........] 10%
+Progress: [##........] 19%
 
 ## Performance Metrics
 
 **Velocity:**
-- Total plans completed: 3
+- Total plans completed: 4
 - Average duration: 4 min
-- Total execution time: 0.2 hours
+- Total execution time: 0.25 hours
 
 **By Phase:**
 
 | Phase | Plans | Total | Avg/Plan |
 |-------|-------|-------|----------|
 | 01-foundation-infrastructure | 3 | 12 min | 4 min |
+| 02-space-station-environment | 1 | 3 min | 3 min |
 
 **Recent Trend:**
-- Last 5 plans: 01-01 (4 min), 01-02 (4 min), 01-03 (4 min)
+- Last 5 plans: 01-01 (4 min), 01-02 (4 min), 01-03 (4 min), 02-02 (3 min)
 - Trend: Consistent
 
 *Updated after each plan completion*
@@ -57,6 +58,11 @@ Recent decisions affecting current work:
 - 01-03: LoadingController creates ClientDataReady BindableEvent as bridge to loading screen
 - 01-03: 35s safety timeout in LoadingController covers server-side failure edge case
 - 01-03: All WaitForChild calls use explicit timeout -- no infinite waits anywhere
+- 02-02: All audio created server-side under SoundService for automatic client replication
+- 02-02: Clone-play-destroy SFX pattern supports overlapping sounds without pooling complexity
+- 02-02: Placeholder asset guard: check SoundId ~= rbxassetid://0 before Play() throughout all audio code
+- 02-02: RegisterSFX/PlaySFX extensible pattern: future phases register sounds, AudioService handles playback lifecycle
+- 02-02: TweenService crossfade with asymmetric times (1.5s to combat, 2s to calm)
 
 ### Pending Todos
 
@@ -68,6 +74,6 @@ None yet.
 
 ## Session Continuity
 
-Last session: 2026-02-21
-Stopped at: Completed 01-03-PLAN.md (Phase 1 complete)
+Last session: 2026-02-22
+Stopped at: Completed 02-02-PLAN.md
 Resume file: None
