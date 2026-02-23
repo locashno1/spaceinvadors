@@ -19,21 +19,21 @@ Requirements for initial release. Each maps to roadmap phases.
 ### Combat & Waves
 
 - [ ] **CMBT-01**: Game progresses through 20+ waves of increasing difficulty with escalating enemy count, HP, and speed
-- [ ] **CMBT-02**: Scout enemy type -- small, slow, flies directly toward base, low HP, no attack
-- [ ] **CMBT-03**: Hunter enemy type -- medium, shoots laser projectiles at players, medium HP
+- [x] **CMBT-02**: Scout enemy type -- small, slow, flies directly toward base, low HP, no attack
+- [x] **CMBT-03**: Hunter enemy type -- medium, shoots laser projectiles at players, medium HP
 - [ ] **CMBT-04**: Bomber enemy type -- large, slow, drops explosive AoE charges, high HP
 - [ ] **CMBT-05**: Shield Drone enemy type -- generates protective shield around nearby aliens, must be destroyed first
 - [ ] **CMBT-06**: Sprinter enemy type -- very fast, zigzag flight pattern, low HP, hard to hit
 - [ ] **CMBT-07**: Boss (Mothership) appears every 10 waves with multiple attack phases and weak points
-- [ ] **CMBT-08**: Enemies use custom NPC system (data-driven server, batched client rendering) -- not Humanoids
-- [ ] **CMBT-09**: Aliens approach from multiple directions -- front, sides, and above
+- [x] **CMBT-08**: Enemies use custom NPC system (data-driven server, batched client rendering) -- not Humanoids
+- [x] **CMBT-09**: Aliens approach from multiple directions -- front, sides, and above
 - [ ] **CMBT-10**: Player has 100 HP, takes damage from alien projectiles and collisions
 - [ ] **CMBT-11**: Dead player respawns after 5 seconds in the spawn zone
 - [ ] **CMBT-12**: Base has 1000 HP -- aliens that reach the base deal damage to it
 - [ ] **CMBT-13**: Game Over when base is destroyed or all players are dead simultaneously
 - [ ] **CMBT-14**: Endless waves after Wave 20 with continuously scaling difficulty for highscore chasing
 - [ ] **CMBT-15**: 30-second intermission between waves with countdown timer display
-- [ ] **CMBT-16**: Enemy positions synced to clients via UnreliableRemoteEvent at 10Hz with compressed data
+- [x] **CMBT-16**: Enemy positions synced to clients via UnreliableRemoteEvent at 10Hz with compressed data
 
 ### Weapons
 
@@ -177,16 +177,16 @@ Which phases cover which requirements. Updated during roadmap creation.
 | ENV-06 | Phase 2 | Complete |
 | ENV-07 | Phase 2 | Complete |
 | CMBT-01 | Phase 3 | In Progress |
-| CMBT-02 | Phase 3 | Pending |
-| CMBT-03 | Phase 3 | Pending |
-| CMBT-08 | Phase 3 | Pending |
+| CMBT-02 | Phase 3 | Complete |
+| CMBT-03 | Phase 3 | Complete |
+| CMBT-08 | Phase 3 | Complete |
 | CMBT-09 | Phase 3 | In Progress |
 | CMBT-10 | Phase 3 | Pending |
 | CMBT-11 | Phase 3 | Pending |
 | CMBT-12 | Phase 3 | Pending |
 | CMBT-13 | Phase 3 | Pending |
 | CMBT-15 | Phase 3 | In Progress |
-| CMBT-16 | Phase 3 | Pending |
+| CMBT-16 | Phase 3 | Complete |
 | WEAP-01 | Phase 4 | Pending |
 | WEAP-02 | Phase 4 | Pending |
 | WEAP-03 | Phase 4 | Pending |
