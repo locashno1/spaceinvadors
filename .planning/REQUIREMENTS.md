@@ -176,16 +176,16 @@ Which phases cover which requirements. Updated during roadmap creation.
 | ENV-05 | Phase 2 | Complete |
 | ENV-06 | Phase 2 | Complete |
 | ENV-07 | Phase 2 | Complete |
-| CMBT-01 | Phase 3 | Pending |
+| CMBT-01 | Phase 3 | In Progress |
 | CMBT-02 | Phase 3 | Pending |
 | CMBT-03 | Phase 3 | Pending |
 | CMBT-08 | Phase 3 | Pending |
-| CMBT-09 | Phase 3 | Pending |
+| CMBT-09 | Phase 3 | In Progress |
 | CMBT-10 | Phase 3 | Pending |
 | CMBT-11 | Phase 3 | Pending |
 | CMBT-12 | Phase 3 | Pending |
 | CMBT-13 | Phase 3 | Pending |
-| CMBT-15 | Phase 3 | Pending |
+| CMBT-15 | Phase 3 | In Progress |
 | CMBT-16 | Phase 3 | Pending |
 | WEAP-01 | Phase 4 | Pending |
 | WEAP-02 | Phase 4 | Pending |
@@ -252,4 +252,4 @@ Which phases cover which requirements. Updated during roadmap creation.
 
 ---
 *Requirements defined: 2026-02-19*
-*Last updated: 2026-02-19 after roadmap creation*
+*Last updated: 2026-02-23 after 03-01 plan execution*

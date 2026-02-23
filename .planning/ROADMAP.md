@@ -70,7 +70,7 @@ Plans:
 **Plans:** 3 plans
 
 Plans:
-- [ ] 03-01-PLAN.md -- Shared config (wave/enemy/combat constants), combat remote definitions, WaveService state machine (Idle/Countdown/Active/Intermission/GameOver) with dynamic intermissions
+- [x] 03-01-PLAN.md -- Shared config (wave/enemy/combat constants), combat remote definitions, WaveService state machine (Idle/Countdown/Active/Intermission/GameOver) with dynamic intermissions
 - [ ] 03-02-PLAN.md -- EnemyService data-driven NPC system (Scout/Hunter types, spawning, movement, buffer-packed 10Hz sync) and EnemyController client rendering (model pool, Lerp interpolation, BulkMoveTo, portal effects, HP bars)
 - [ ] 03-03-PLAN.md -- CombatService (player HP, base HP, temp laser raycast, auto-turrets, game over logic) and CombatController (crosshair, fire input, laser visuals, death camera, damage feedback)
 
@@ -196,7 +196,7 @@ Phases execute in numeric order: 1 -> 2 -> 3 -> 4 -> 5 -> 6 -> 7 -> 8 -> 9 -> 10
 |-------|----------------|--------|-----------|
 | 1. Foundation & Infrastructure | 3/3 | Complete | 2026-02-21 |
 | 2. Space Station Environment | 2/2 | Complete    | 2026-02-22 |
-| 3. Core Combat Loop | 0/3 | Not started | - |
+| 3. Core Combat Loop | 1/3 | In progress | - |
 | 4. Weapons & Shooting | 0/3 | Not started | - |
 | 5. HUD & Player Interface | 0/3 | Not started | - |
 | 6. Enemy Variety & Bosses | 0/2 | Not started | - |
@@ -207,4 +207,4 @@ Phases execute in numeric order: 1 -> 2 -> 3 -> 4 -> 5 -> 6 -> 7 -> 8 -> 9 -> 10
 
 ---
 *Roadmap created: 2026-02-19*
-*Last updated: 2026-02-22*
+*Last updated: 2026-02-23*
