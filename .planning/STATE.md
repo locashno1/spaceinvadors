@@ -5,23 +5,23 @@
 See: .planning/PROJECT.md (updated 2026-02-19)
 
 **Core value:** Players experience satisfying wave-based co-op combat -- shooting aliens together on a space station must feel fun, responsive, and rewarding from the very first wave.
-**Current focus:** Phase 3: Core Combat Loop
+**Current focus:** Phase 4: Weapons & Shooting
 
 ## Current Position
 
-Phase: 3 of 10 (Core Combat Loop)
-Plan: 3 of 3 in current phase
-Status: Phase complete
-Last activity: 2026-02-23 -- Completed 03-03-PLAN.md
+Phase: 4 of 10 (Weapons & Shooting)
+Plan: 1 of 2 in current phase
+Status: In progress
+Last activity: 2026-02-23 -- Completed 04-01-PLAN.md
 
-Progress: [###.......] 30%
+Progress: [####......] 36%
 
 ## Performance Metrics
 
 **Velocity:**
-- Total plans completed: 8
+- Total plans completed: 9
 - Average duration: 5 min
-- Total execution time: 0.6 hours
+- Total execution time: 0.7 hours
 
 **By Phase:**
 
@@ -30,10 +30,11 @@ Progress: [###.......] 30%
 | 01-foundation-infrastructure | 3 | 12 min | 4 min |
 | 02-space-station-environment | 2 | 8 min | 4 min |
 | 03-core-combat-loop | 3 | 16 min | 5 min |
+| 04-weapons-shooting | 1 | 8 min | 8 min |
 
 **Recent Trend:**
-- Last 5 plans: 02-01 (5 min), 03-01 (4 min), 03-02 (6 min), 03-03 (6 min)
-- Trend: Consistent
+- Last 5 plans: 03-01 (4 min), 03-02 (6 min), 03-03 (6 min), 04-01 (8 min)
+- Trend: Consistent, slightly longer for complex weapon system
 
 *Updated after each plan completion*
 
@@ -83,6 +84,11 @@ Recent decisions affecting current work:
 - 03-03: Death camera uses CFrame.lookAt from (0,5,8) offset for atmospheric overhead view
 - 03-03: Damage flash uses UIGradient vignette -- subtle red edges, not jarring per user decision
 - 03-03: Auto-turrets use magenta neon accents matching station synthwave aesthetic
+- 04-01: WeaponService registers FireWeapon handler directly -- CombatService no longer owns weapon fire
+- 04-01: Per-slot ammo tracking (SlotAmmo type) preserves magazine state when switching weapons
+- 04-01: Reload nonce pattern: incrementing integer cancels pending task.delay callbacks on weapon switch
+- 04-01: EnemyService owns effect application (ApplySlow/ApplyShieldDisable) for encapsulation
+- 04-01: Slot 1 always required non-empty in loadout validation -- player can never be weaponless
 
 ### Pending Todos
 
@@ -95,5 +101,5 @@ None yet.
 ## Session Continuity
 
 Last session: 2026-02-23
-Stopped at: Completed 03-03-PLAN.md (Phase 3 complete)
-Resume file: .planning/phases/03-core-combat-loop/03-03-SUMMARY.md
+Stopped at: Completed 04-01-PLAN.md
+Resume file: .planning/phases/04-weapons-shooting/04-01-SUMMARY.md
