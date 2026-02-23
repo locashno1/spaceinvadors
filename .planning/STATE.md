@@ -9,19 +9,19 @@ See: .planning/PROJECT.md (updated 2026-02-19)
 
 ## Current Position
 
-Phase: 4 of 10 (Weapons & Shooting)
-Plan: 1 of 2 in current phase
-Status: In progress
-Last activity: 2026-02-23 -- Completed 04-01-PLAN.md
+Phase: 4 of 10 (Weapons & Shooting) -- COMPLETE
+Plan: 2 of 2 in current phase
+Status: Phase complete
+Last activity: 2026-02-23 -- Completed 04-02-PLAN.md
 
-Progress: [####......] 36%
+Progress: [####......] 40%
 
 ## Performance Metrics
 
 **Velocity:**
-- Total plans completed: 9
+- Total plans completed: 10
 - Average duration: 5 min
-- Total execution time: 0.7 hours
+- Total execution time: 0.8 hours
 
 **By Phase:**
 
@@ -30,11 +30,11 @@ Progress: [####......] 36%
 | 01-foundation-infrastructure | 3 | 12 min | 4 min |
 | 02-space-station-environment | 2 | 8 min | 4 min |
 | 03-core-combat-loop | 3 | 16 min | 5 min |
-| 04-weapons-shooting | 1 | 8 min | 8 min |
+| 04-weapons-shooting | 2 | 15 min | 8 min |
 
 **Recent Trend:**
-- Last 5 plans: 03-01 (4 min), 03-02 (6 min), 03-03 (6 min), 04-01 (8 min)
-- Trend: Consistent, slightly longer for complex weapon system
+- Last 5 plans: 03-02 (6 min), 03-03 (6 min), 04-01 (8 min), 04-02 (7 min)
+- Trend: Consistent, 6-8 min for complex weapon/combat work
 
 *Updated after each plan completion*
 
@@ -89,6 +89,11 @@ Recent decisions affecting current work:
 - 04-01: Reload nonce pattern: incrementing integer cancels pending task.delay callbacks on weapon switch
 - 04-01: EnemyService owns effect application (ApplySlow/ApplyShieldDisable) for encapsulation
 - 04-01: Slot 1 always required non-empty in loadout validation -- player can never be weaponless
+- 04-02: WeaponController checks CombatController._isDead directly for alive gating -- simple cross-controller communication
+- 04-02: Projectile visuals inline in WeaponController dispatch, not separate modules -- cohesion over separation
+- 04-02: Audio SFX registration in WeaponService.OnStart since AudioService is server-side
+- 04-02: Mobile weapon switch buttons conditionally created only on TouchEnabled devices
+- 04-02: CombatController fire input and laser beam visuals fully removed -- delegated to WeaponController
 
 ### Pending Todos
 
@@ -101,5 +106,5 @@ None yet.
 ## Session Continuity
 
 Last session: 2026-02-23
-Stopped at: Completed 04-01-PLAN.md
-Resume file: .planning/phases/04-weapons-shooting/04-01-SUMMARY.md
+Stopped at: Completed 04-02-PLAN.md (Phase 4 complete)
+Resume file: .planning/phases/04-weapons-shooting/04-02-SUMMARY.md

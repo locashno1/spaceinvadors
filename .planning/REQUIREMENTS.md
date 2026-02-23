@@ -44,7 +44,7 @@ Requirements for initial release. Each maps to roadmap phases.
 - [x] **WEAP-05**: Railgun -- 100$, 150 damage, very slow fire rate, penetrates multiple enemies
 - [x] **WEAP-06**: EMP Blaster -- 60$, 5 damage, medium fire rate, disables shields
 - [x] **WEAP-07**: Frost Ray -- 40$, 12 damage, high fire rate, slows enemies
-- [ ] **WEAP-08**: Player aims and shoots manually in 3D with equipped weapon
+- [x] **WEAP-08**: Player aims and shoots manually in 3D with equipped weapon
 - [x] **WEAP-09**: Hit detection via server-authoritative raycasting (client sends aim direction, server validates)
 - [ ] **WEAP-10**: Each weapon upgradeable: damage +20%, fire rate +20%, range +30% -- max 3 tiers each
 - [ ] **WEAP-11**: Weapon upgrades purchased with Dollars at the Weapon Shop
@@ -194,7 +194,7 @@ Which phases cover which requirements. Updated during roadmap creation.
 | WEAP-05 | Phase 4 | Complete |
 | WEAP-06 | Phase 4 | Complete |
 | WEAP-07 | Phase 4 | Complete |
-| WEAP-08 | Phase 4 | Pending |
+| WEAP-08 | Phase 4 | Complete |
 | WEAP-09 | Phase 4 | Complete |
 | HUD-01 | Phase 5 | Pending |
 | HUD-02 | Phase 5 | Pending |
