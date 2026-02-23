@@ -30,6 +30,7 @@ local EnemyService: any = nil
 local CombatService: any = nil
 local WaveService: any = nil
 local DataService: any = nil
+local AudioService: any = nil
 
 ----------------------------------------------------------------------
 -- Type Definitions
@@ -118,6 +119,24 @@ function WeaponService:OnStart()
 	if not ok then
 		warn("[WeaponService] DataService not found -- weapon persistence disabled")
 		DataService = nil
+	end
+
+	ok, AudioService = pcall(function()
+		return require(ServerServices:FindFirstChild("AudioService"))
+	end)
+	if not ok then
+		AudioService = nil
+	end
+
+	-- Register weapon SFX sounds with AudioService (placeholder IDs for now)
+	if AudioService and AudioService.RegisterSFX then
+		for _, weaponId in GameConfig.WEAPON_IDS do
+			local stats = GameConfig.WEAPONS[weaponId]
+			if stats and stats.soundId then
+				AudioService:RegisterSFX("WeaponFire_" .. weaponId, stats.soundId)
+			end
+		end
+		AudioService:RegisterSFX("WeaponReload", "rbxassetid://0")
 	end
 
 	-- Connect player lifecycle events
@@ -373,6 +392,11 @@ function WeaponService:HandleFire(player: Player, aimDirection: Vector3)
 	-- Send authoritative ammo count to firing player
 	if RemoteService then
 		RemoteService:FireClient("AmmoUpdate", player, slotAmmo.currentAmmo, stats.magazineSize)
+	end
+
+	-- Play weapon fire sound (placeholder-guarded in AudioService)
+	if AudioService and AudioService.PlaySFX then
+		AudioService:PlaySFX("WeaponFire_" .. weaponId)
 	end
 end
 
@@ -723,6 +747,11 @@ function WeaponService:HandleReload(player: Player)
 	-- Notify client that reload started
 	if RemoteService then
 		RemoteService:FireClient("ReloadStarted", player, stats.reloadTime, weaponId)
+	end
+
+	-- Play reload sound (placeholder-guarded in AudioService)
+	if AudioService and AudioService.PlaySFX then
+		AudioService:PlaySFX("WeaponReload")
 	end
 
 	-- Delayed completion -- check nonce to ensure reload wasn't cancelled
