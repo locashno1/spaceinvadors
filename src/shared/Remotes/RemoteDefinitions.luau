@@ -43,33 +43,84 @@ Remotes.RequestData = {
 }
 
 ----------------------------------------------------------------------
--- Future Phase Placeholders (uncomment when implementing)
+-- Phase 3: Combat Remotes
 ----------------------------------------------------------------------
 
--- Phase 3: Combat Remotes
--- Remotes.FireWeapon = {
--- 	name = "FireWeapon",
--- 	type = "Event",
--- 	direction = "ClientToServer",
--- 	validate = t.tuple(Validators.isVector3), -- aimDirection
--- 	cooldown = 0.05,
--- }
+Remotes.FireWeapon = {
+	name = "FireWeapon",
+	type = "Event",
+	direction = "ClientToServer",
+	validate = t.tuple(Validators.isVector3),
+	cooldown = 0.05,
+}
 
--- Remotes.TakeDamage = {
--- 	name = "TakeDamage",
--- 	type = "Event",
--- 	direction = "ServerToClient",
--- 	validate = nil,
--- 	cooldown = nil,
--- }
+Remotes.PlayerDamaged = {
+	name = "PlayerDamaged",
+	type = "Event",
+	direction = "ServerToClient",
+	validate = nil,
+	cooldown = nil,
+}
 
--- Remotes.EnemyPositions = {
--- 	name = "EnemyPositions",
--- 	type = "UnreliableEvent",
--- 	direction = "ServerToClient",
--- 	validate = nil,
--- 	cooldown = nil,
--- }
+Remotes.EnemyPositions = {
+	name = "EnemyPositions",
+	type = "UnreliableEvent",
+	direction = "ServerToClient",
+	validate = nil,
+	cooldown = nil,
+}
+
+Remotes.EnemySpawned = {
+	name = "EnemySpawned",
+	type = "Event",
+	direction = "ServerToClient",
+	validate = nil,
+	cooldown = nil,
+}
+
+Remotes.EnemyDied = {
+	name = "EnemyDied",
+	type = "Event",
+	direction = "ServerToClient",
+	validate = nil,
+	cooldown = nil,
+}
+
+Remotes.WaveUpdate = {
+	name = "WaveUpdate",
+	type = "Event",
+	direction = "ServerToClient",
+	validate = nil,
+	cooldown = nil,
+}
+
+Remotes.BaseHPUpdate = {
+	name = "BaseHPUpdate",
+	type = "Event",
+	direction = "ServerToClient",
+	validate = nil,
+	cooldown = nil,
+}
+
+Remotes.GameStateUpdate = {
+	name = "GameStateUpdate",
+	type = "Event",
+	direction = "ServerToClient",
+	validate = nil,
+	cooldown = nil,
+}
+
+Remotes.EnemySnapshot = {
+	name = "EnemySnapshot",
+	type = "Event",
+	direction = "ServerToClient",
+	validate = nil,
+	cooldown = nil,
+}
+
+----------------------------------------------------------------------
+-- Future Phase Placeholders (uncomment when implementing)
+----------------------------------------------------------------------
 
 -- Phase 4: Weapon Remotes
 -- Remotes.PurchaseWeapon = {

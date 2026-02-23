@@ -97,14 +97,89 @@ GameConfig.AUDIO = {
 }
 
 ----------------------------------------------------------------------
--- Future Phase Placeholders (uncomment and fill when implementing)
+-- Phase 3: Core Combat Loop
 ----------------------------------------------------------------------
 
--- Phase 3: Wave Config
--- GameConfig.WAVE_INTERMISSION = 30          -- Seconds between waves
--- GameConfig.BASE_ENEMY_COUNT = 5            -- Enemies in wave 1
--- GameConfig.ENEMY_SCALING_FACTOR = 1.2      -- Multiplier per wave
--- GameConfig.BOSS_WAVE_INTERVAL = 10         -- Boss every N waves
+GameConfig.WAVE = {
+	INITIAL_ENEMY_COUNT = 4,
+	ENEMY_COUNT_INCREMENT = 2,
+	ENEMY_HP_SCALING = 1.08,
+	ENEMY_SPEED_SCALING = 1.03,
+	SPAWN_INTERVAL_BASE = 2.0,
+	SPAWN_INTERVAL_MIN = 0.5,
+	DIRECTION_UNLOCK = {
+		SIDES = 4,
+		ABOVE = 8,
+	},
+}
+
+GameConfig.INTERMISSION = {
+	EARLY_DURATION = 15,
+	MID_DURATION = 25,
+	LATE_DURATION = 35,
+	COUNTDOWN_DURATION = 3,
+}
+
+GameConfig.ENEMIES = {
+	Scout = {
+		hp = 30, speed = 15, damage = 20, collisionDamage = 10,
+		driftAmplitude = 3, driftFrequency = 0.5,
+	},
+	Hunter = {
+		hp = 60, speed = 10, damage = 15, collisionDamage = 15,
+		projectileDamage = 12, projectileSpeed = 80,
+		fireInterval = 1.75, fireRange = 100,
+	},
+}
+
+GameConfig.PLAYER = {
+	MAX_HP = 100,
+	RESPAWN_TIME = 5,
+	FORCEFIELD_DURATION = 3,
+}
+
+GameConfig.BASE = {
+	MAX_HP = 1000,
+}
+
+GameConfig.TURRET = {
+	DAMAGE = 8, FIRE_RATE = 0.8, RANGE = 120, COUNT = 4,
+}
+
+GameConfig.TEMP_WEAPON = {
+	DAMAGE = 10, FIRE_RATE = 0.3, RANGE = 150, PROJECTILE_SPEED = 200,
+}
+
+GameConfig.NETWORK = {
+	ENEMY_SYNC_RATE = 10,
+	POSITION_SCALE = 10,
+	BYTES_PER_ENEMY = 8,
+}
+
+GameConfig.SPAWN_POINTS = {
+	FRONT = {
+		Vector3.new(-40, 15, -220),
+		Vector3.new(0, 15, -230),
+		Vector3.new(40, 15, -220),
+	},
+	SIDES = {
+		Vector3.new(-160, 15, -60),
+		Vector3.new(-160, 15, 0),
+		Vector3.new(160, 15, -60),
+		Vector3.new(160, 15, 0),
+	},
+	ABOVE = {
+		Vector3.new(-30, 120, -40),
+		Vector3.new(30, 120, -40),
+		Vector3.new(0, 120, -80),
+	},
+}
+
+GameConfig.BASE_TARGET = Vector3.new(0, 5, 60)
+
+----------------------------------------------------------------------
+-- Future Phase Placeholders (uncomment and fill when implementing)
+----------------------------------------------------------------------
 
 -- Phase 4: Weapon Stats
 -- GameConfig.WEAPONS = {
