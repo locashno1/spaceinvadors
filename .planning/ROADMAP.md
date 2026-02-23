@@ -83,12 +83,11 @@ Plans:
   2. All 7 weapons are functional with distinct stats: Laser Pistol, Plasma Rifle, Gatling Laser, Rocket Launcher (AoE), Railgun (penetration), EMP Blaster (shield disable), Frost Ray (slow)
   3. Hit detection uses server-authoritative raycasting -- client sends aim direction, server validates and applies damage
   4. Each weapon's special effect works correctly: explosions deal AoE, railgun penetrates multiple enemies, EMP disables shields, frost slows targets
-**Plans**: TBD
+**Plans:** 2 plans
 
 Plans:
-- [ ] 04-01: TBD
-- [ ] 04-02: TBD
-- [ ] 04-03: TBD
+- [ ] 04-01-PLAN.md -- Server weapon system: GameConfig WEAPONS table (7 weapons), Validators, RemoteDefinitions, WeaponService (fire dispatch, 5 hit types, ammo/reload, loadout, weapon models), CombatService refactor
+- [ ] 04-02-PLAN.md -- Client WeaponController: hybrid fire modes (auto/semi), weapon switching (1-2-3 keys, scroll, mobile), ammo prediction, recoil, 7 unique projectile visuals, muzzle flash, reload effects
 
 ### Phase 5: HUD & Player Interface
 **Goal**: Players have full situational awareness through a comprehensive heads-up display showing health, base status, currencies, weapon info, wave progress, kills, and scores -- with mobile-friendly layout and camera options
@@ -197,7 +196,7 @@ Phases execute in numeric order: 1 -> 2 -> 3 -> 4 -> 5 -> 6 -> 7 -> 8 -> 9 -> 10
 | 1. Foundation & Infrastructure | 3/3 | Complete | 2026-02-21 |
 | 2. Space Station Environment | 2/2 | Complete    | 2026-02-22 |
 | 3. Core Combat Loop | 1/3 | In progress | - |
-| 4. Weapons & Shooting | 0/3 | Not started | - |
+| 4. Weapons & Shooting | 0/2 | Not started | - |
 | 5. HUD & Player Interface | 0/3 | Not started | - |
 | 6. Enemy Variety & Bosses | 0/2 | Not started | - |
 | 7. Economy & Progression | 0/3 | Not started | - |
