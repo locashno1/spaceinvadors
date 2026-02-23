@@ -3,10 +3,12 @@
 	CombatController.luau
 	Client-side combat experience for Galactic Defenders.
 
-	Provides the player-facing combat interface: centered crosshair for manual 3D
-	aiming, mouse/touch fire input sending aim direction to server, laser beam
-	visuals (local + other players), magenta auto-turret beam rendering, death
-	camera with countdown overlay, and subtle damage flash feedback.
+	Provides non-weapon combat UI: centered crosshair for manual 3D aiming,
+	magenta auto-turret beam rendering, death camera with countdown overlay,
+	and subtle damage flash feedback.
+
+	Weapon fire input, projectile visuals, ammo, reload, and recoil are
+	handled by WeaponController (Phase 4 delegation).
 
 	ALL visuals are cosmetic only -- the server handles actual damage calculations.
 	Uses TweenService for all transitions. Debris:AddItem for all temporary Parts.
@@ -18,10 +20,8 @@
 
 local Players = game:GetService("Players")
 local RunService = game:GetService("RunService")
-local UserInputService = game:GetService("UserInputService")
 local TweenService = game:GetService("TweenService")
 local Debris = game:GetService("Debris")
-local StarterGui = game:GetService("StarterGui")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Net = require(ReplicatedStorage.Packages.Net)
@@ -35,9 +35,6 @@ local Camera = workspace.CurrentCamera
 ----------------------------------------------------------------------
 -- Internal State
 ----------------------------------------------------------------------
-
--- Fire rate tracking
-CombatController._lastFireTime = 0 :: number
 
 -- Crosshair GUI references
 CombatController._crosshairGui = nil :: ScreenGui?
@@ -62,7 +59,6 @@ CombatController._damageFlashFrame = nil :: Frame?
 	Creates crosshair UI and damage flash overlay.
 ]]
 function CombatController:OnInit()
-	self._lastFireTime = 0
 	self._isDead = false
 
 	-- Create crosshair GUI
@@ -77,26 +73,8 @@ end
 	Connects input, remote listeners, and character lifecycle events.
 ]]
 function CombatController:OnStart()
-	-- Connect fire input
-	UserInputService.InputBegan:Connect(function(input: InputObject, gameProcessed: boolean)
-		if gameProcessed then
-			return
-		end
-		if input.UserInputType == Enum.UserInputType.MouseButton1
-			or input.UserInputType == Enum.UserInputType.Touch then
-			self:_onFireInput()
-		end
-	end)
-
-	-- Connect remote event listeners for visual feedback
-	local laserFiredRemote = Net:RemoteEvent("LaserFired")
-	laserFiredRemote.OnClientEvent:Connect(function(shooterPlayer: Player, origin: Vector3, hitPoint: Vector3)
-		-- Skip if local player (already rendered on fire)
-		if shooterPlayer == LocalPlayer then
-			return
-		end
-		self:_createLaserBeam(origin, hitPoint, Color3.fromRGB(0, 220, 255), 0.15)
-	end)
+	-- Fire input and weapon visuals are handled by WeaponController (Phase 4).
+	-- CombatController retains: turret beams, death camera, damage flash, crosshair.
 
 	local turretFiredRemote = Net:RemoteEvent("TurretFired")
 	turretFiredRemote.OnClientEvent:Connect(function(turretIndex: number, turretPosition: Vector3, targetPosition: Vector3)
@@ -203,132 +181,6 @@ function CombatController:_createCrosshair()
 	glowCorner.Parent = glow
 
 	self._crosshairGui = gui
-end
-
-----------------------------------------------------------------------
--- Fire Input
-----------------------------------------------------------------------
-
---[[
-	_onFireInput: Called when player presses mouse button 1 or touches screen.
-	Enforces client-side fire rate, calculates aim direction from camera,
-	fires remote to server, and creates local laser visual.
-]]
-function CombatController:_onFireInput()
-	-- Don't fire if dead
-	if self._isDead then
-		return
-	end
-
-	-- Client-side fire rate cooldown
-	local now = os.clock()
-	if (now - self._lastFireTime) < GameConfig.TEMP_WEAPON.FIRE_RATE then
-		return
-	end
-	self._lastFireTime = now
-
-	-- Calculate aim direction from camera
-	if not Camera then
-		Camera = workspace.CurrentCamera
-	end
-	if not Camera then
-		return
-	end
-
-	local character = LocalPlayer.Character
-	if not character then
-		return
-	end
-
-	local rootPart = character:FindFirstChild("HumanoidRootPart") :: BasePart?
-	if not rootPart then
-		return
-	end
-
-	local aimDirection = Camera.CFrame.LookVector
-
-	-- Fire remote to server with aim direction
-	local fireWeaponRemote = Net:RemoteEvent("FireWeapon")
-	fireWeaponRemote:FireServer(aimDirection)
-
-	-- Create local laser visual immediately for responsiveness
-	local origin = rootPart.Position + rootPart.CFrame:VectorToWorldSpace(Vector3.new(0, 0.5, -2))
-
-	-- Client-side raycast for visual endpoint
-	local raycastParams = RaycastParams.new()
-	raycastParams.FilterType = Enum.RaycastFilterType.Exclude
-	raycastParams.FilterDescendantsInstances = { character }
-
-	local rayResult = workspace:Raycast(origin, aimDirection * GameConfig.TEMP_WEAPON.RANGE, raycastParams)
-	local hitPoint: Vector3
-	if rayResult then
-		hitPoint = rayResult.Position
-	else
-		hitPoint = origin + aimDirection * GameConfig.TEMP_WEAPON.RANGE
-	end
-
-	self:_createLaserBeam(origin, hitPoint, Color3.fromRGB(0, 220, 255), 0.15)
-end
-
-----------------------------------------------------------------------
--- Laser Beam Visual
-----------------------------------------------------------------------
-
---[[
-	_createLaserBeam: Creates a thin neon laser beam Part between two points.
-	Fades out over the given duration via TweenService, then destroyed.
-
-	@param startPos Vector3 -- Beam origin
-	@param endPos Vector3 -- Beam endpoint
-	@param color Color3 -- Beam color
-	@param fadeTime number -- Time in seconds to fade out
-]]
-function CombatController:_createLaserBeam(startPos: Vector3, endPos: Vector3, color: Color3, fadeTime: number)
-	local distance = (endPos - startPos).Magnitude
-	if distance < 0.1 then
-		return
-	end
-
-	local midPoint = (startPos + endPos) / 2
-	local beamCFrame = CFrame.lookAt(midPoint, endPos)
-
-	-- Create beam Part
-	local beam = Instance.new("Part")
-	beam.Name = "LaserBeam"
-	beam.Anchored = true
-	beam.CanCollide = false
-	beam.CanQuery = false
-	beam.CanTouch = false
-	beam.Material = Enum.Material.Neon
-	beam.Color = color
-	beam.Size = Vector3.new(0.15, 0.15, distance)
-	beam.CFrame = beamCFrame
-	beam.Transparency = 0
-	beam.CastShadow = false
-	beam.Parent = workspace
-
-	-- Add PointLight for brief glow
-	local light = Instance.new("PointLight")
-	light.Color = color
-	light.Brightness = 2
-	light.Range = 6
-	light.Shadows = false
-	light.Parent = beam
-
-	-- Fade out via TweenService
-	local tweenInfo = TweenInfo.new(fadeTime, Enum.EasingStyle.Linear)
-	local tween = TweenService:Create(beam, tweenInfo, {
-		Transparency = 1,
-	})
-	tween:Play()
-
-	-- Also fade light
-	TweenService:Create(light, tweenInfo, {
-		Brightness = 0,
-	}):Play()
-
-	-- Safety net cleanup via Debris
-	Debris:AddItem(beam, fadeTime + 0.1)
 end
 
 ----------------------------------------------------------------------
