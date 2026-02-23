@@ -1,0 +1,557 @@
+--!strict
+--[[
+	WaveService.luau
+	Central game loop state machine for Galactic Defenders.
+
+	Manages wave progression through 5 states:
+	Idle -> Countdown -> Active -> Intermission -> Countdown -> Active (loop)
+	with GameOver reachable from Active.
+
+	Drives the entire wave-based game loop: wave scaling, dynamic intermissions,
+	direction unlock, audio integration, and client state notifications.
+
+	Other services (EnemyService, CombatService) integrate via signals and
+	public API methods. Clients receive state updates via RemoteService.
+
+	Follows Loader lifecycle: OnInit (sync setup) then OnStart (async startup).
+
+	Requirements: CMBT-01 (wave progression), CMBT-15 (intermission), CMBT-09 (multi-direction spawns)
+]]
+
+local Players = game:GetService("Players")
+local RunService = game:GetService("RunService")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+
+local Signal = require(ReplicatedStorage.Packages.Signal)
+local Trove = require(ReplicatedStorage.Packages.Trove)
+local GameConfig = require(ReplicatedStorage.Shared.Config.GameConfig)
+
+-- Type definitions
+export type GameState = "Idle" | "Countdown" | "Active" | "Intermission" | "GameOver"
+
+type StateHandler = {
+	enter: (self: typeof(WaveService)) -> (),
+	tick: (self: typeof(WaveService), dt: number) -> (),
+}
+
+-- Forward-declare service references (resolved in OnStart via require)
+local AudioService: any = nil
+local RemoteService: any = nil
+local EnemyService: any = nil
+local CombatService: any = nil
+
+local WaveService = {}
+
+-- Internal state
+WaveService._state = "Idle" :: GameState
+WaveService._currentWave = 0 :: number
+WaveService._stateTimer = 0 :: number
+WaveService._waveEnemiesRemaining = 0 :: number
+WaveService._waveEnemiesTotal = 0 :: number
+WaveService._allEnemiesSpawned = false :: boolean
+WaveService._waveTrove = nil :: any -- Trove for per-wave cleanup
+WaveService._heartbeatConnection = nil :: any
+
+-- Signals (initialized in OnInit)
+WaveService.OnWaveStarted = nil :: any -- Signal<number> fires with wave number
+WaveService.OnWaveEnded = nil :: any -- Signal<number> fires with wave number
+WaveService.OnGameOver = nil :: any -- Signal<string> fires with reason
+
+--[[
+	_calculateIntermissionTime: Determine intermission duration based on current wave.
+	Scales from short breaks (early waves) to longer breaks (late waves) to give
+	players time to use the shop and prepare.
+
+	- Waves 1-5:  15s (EARLY_DURATION)
+	- Waves 6-9:  25s (MID_DURATION)
+	- Waves 10+:  35s (LATE_DURATION)
+
+	@param wave number -- Current wave number
+	@return number -- Intermission duration in seconds
+]]
+local function _calculateIntermissionTime(wave: number): number
+	if wave <= 5 then
+		return GameConfig.INTERMISSION.EARLY_DURATION
+	elseif wave <= 9 then
+		return GameConfig.INTERMISSION.MID_DURATION
+	else
+		return GameConfig.INTERMISSION.LATE_DURATION
+	end
+end
+
+--[[
+	_calculateEnemyCount: Determine how many enemies to spawn for a given wave.
+	Linear scaling: starts at INITIAL_ENEMY_COUNT, increases by ENEMY_COUNT_INCREMENT per wave.
+
+	@param wave number -- Wave number (1-based)
+	@return number -- Total enemies to spawn this wave
+]]
+local function _calculateEnemyCount(wave: number): number
+	return GameConfig.WAVE.INITIAL_ENEMY_COUNT + (wave - 1) * GameConfig.WAVE.ENEMY_COUNT_INCREMENT
+end
+
+--[[
+	_calculateHPMultiplier: Determine HP scaling multiplier for a given wave.
+	Exponential scaling: HP_SCALING ^ (wave - 1).
+
+	@param wave number -- Wave number (1-based)
+	@return number -- HP multiplier (1.0 for wave 1)
+]]
+local function _calculateHPMultiplier(wave: number): number
+	return GameConfig.WAVE.ENEMY_HP_SCALING ^ (wave - 1)
+end
+
+--[[
+	_calculateSpeedMultiplier: Determine speed scaling multiplier for a given wave.
+	Exponential scaling: SPEED_SCALING ^ (wave - 1).
+
+	@param wave number -- Wave number (1-based)
+	@return number -- Speed multiplier (1.0 for wave 1)
+]]
+local function _calculateSpeedMultiplier(wave: number): number
+	return GameConfig.WAVE.ENEMY_SPEED_SCALING ^ (wave - 1)
+end
+
+--[[
+	_calculateSpawnInterval: Determine time between spawn groups for a given wave.
+	Decreases linearly but never below SPAWN_INTERVAL_MIN.
+
+	@param wave number -- Wave number (1-based)
+	@return number -- Seconds between spawn groups
+]]
+local function _calculateSpawnInterval(wave: number): number
+	return math.max(
+		GameConfig.WAVE.SPAWN_INTERVAL_MIN,
+		GameConfig.WAVE.SPAWN_INTERVAL_BASE - (wave - 1) * 0.1
+	)
+end
+
+-- State handlers table (populated after WaveService methods are defined)
+local stateHandlers: { [GameState]: StateHandler }
+
+--[[
+	State: Idle
+	Waiting for the game to begin. No active gameplay.
+	Transition: -> Countdown (via StartGame())
+]]
+local IdleState: StateHandler = {
+	enter = function(self)
+		-- No-op: waiting for StartGame() call
+	end,
+	tick = function(self, dt)
+		-- No-op: idle
+	end,
+}
+
+--[[
+	State: Countdown
+	3-second countdown before wave starts. Plays jingle, notifies clients.
+	Transition: -> Active (when timer expires)
+]]
+local CountdownState: StateHandler = {
+	enter = function(self)
+		-- Increment wave number
+		self._currentWave += 1
+		self._stateTimer = GameConfig.INTERMISSION.COUNTDOWN_DURATION
+
+		-- Play wave start jingle (smooth atmospheric announcement, no alarms)
+		if AudioService then
+			AudioService:PlayWaveStartJingle()
+		end
+
+		-- Notify clients of countdown state
+		if RemoteService then
+			RemoteService:FireAllClients("GameStateUpdate", "Countdown", GameConfig.INTERMISSION.COUNTDOWN_DURATION)
+			RemoteService:FireAllClients("WaveUpdate", self._currentWave, _calculateEnemyCount(self._currentWave))
+		end
+	end,
+	tick = function(self, dt)
+		self._stateTimer -= dt
+		if self._stateTimer <= 0 then
+			self:_transitionTo("Active")
+		end
+	end,
+}
+
+--[[
+	State: Active
+	Enemies are spawning and attacking. Combat is live.
+	Transition: -> Intermission (all enemies dead) or -> GameOver (base/players destroyed)
+]]
+local ActiveState: StateHandler = {
+	enter = function(self)
+		-- Create per-wave trove for cleanup
+		self._waveTrove = Trove.new()
+
+		-- Calculate wave parameters
+		local enemyCount = _calculateEnemyCount(self._currentWave)
+		self._waveEnemiesRemaining = enemyCount
+		self._waveEnemiesTotal = enemyCount
+		self._allEnemiesSpawned = false
+
+		-- Switch to combat music
+		if AudioService then
+			AudioService:SetMusicState("combat")
+		end
+
+		-- Notify clients that wave is active
+		if RemoteService then
+			RemoteService:FireAllClients("GameStateUpdate", "Active")
+			RemoteService:FireAllClients("WaveUpdate", self._currentWave, enemyCount)
+		end
+
+		-- Tell EnemyService to begin spawning (if available)
+		if EnemyService and EnemyService.SpawnWave then
+			EnemyService:SpawnWave(self._currentWave)
+		end
+
+		-- Fire wave started signal
+		self.OnWaveStarted:Fire(self._currentWave)
+	end,
+	tick = function(self, dt)
+		-- Check game-over conditions
+		if CombatService then
+			-- Base destroyed
+			if CombatService.GetBaseHP and CombatService:GetBaseHP() <= 0 then
+				self:_transitionTo("GameOver")
+				return
+			end
+
+			-- All players dead simultaneously
+			if CombatService.AreAllPlayersDead and CombatService:AreAllPlayersDead() then
+				self:_transitionTo("GameOver")
+				return
+			end
+		end
+
+		-- Check if wave is complete: all enemies spawned AND all enemies dead
+		if EnemyService and EnemyService.GetAliveCount then
+			local allSpawned = if EnemyService.AreAllSpawned then EnemyService:AreAllSpawned() else self._allEnemiesSpawned
+			if allSpawned and EnemyService:GetAliveCount() == 0 then
+				self:_transitionTo("Intermission")
+				return
+			end
+		elseif self._allEnemiesSpawned and self._waveEnemiesRemaining <= 0 then
+			-- Fallback: use internal counter if EnemyService not yet available
+			self:_transitionTo("Intermission")
+			return
+		end
+	end,
+}
+
+--[[
+	State: Intermission
+	Break between waves. Dynamic duration based on current wave.
+	Transition: -> Countdown (when timer expires)
+]]
+local IntermissionState: StateHandler = {
+	enter = function(self)
+		-- Clean up per-wave connections
+		if self._waveTrove then
+			self._waveTrove:Clean()
+			self._waveTrove = nil
+		end
+
+		-- Switch to calm music
+		if AudioService then
+			AudioService:SetMusicState("calm")
+			AudioService:PlayWaveEndJingle()
+		end
+
+		-- Calculate dynamic intermission duration
+		local duration = _calculateIntermissionTime(self._currentWave)
+		self._stateTimer = duration
+
+		-- Notify clients
+		if RemoteService then
+			RemoteService:FireAllClients("GameStateUpdate", "Intermission", duration)
+		end
+
+		-- Fire wave ended signal
+		self.OnWaveEnded:Fire(self._currentWave)
+	end,
+	tick = function(self, dt)
+		self._stateTimer -= dt
+		if self._stateTimer <= 0 then
+			self:_transitionTo("Countdown")
+		end
+	end,
+}
+
+--[[
+	State: GameOver
+	Game has ended (base destroyed or all players dead). No restart -- Phase 10 handles that.
+	Transition: none (terminal state)
+]]
+local GameOverState: StateHandler = {
+	enter = function(self)
+		-- Clean up per-wave connections
+		if self._waveTrove then
+			self._waveTrove:Clean()
+			self._waveTrove = nil
+		end
+
+		-- Switch to calm music
+		if AudioService then
+			AudioService:SetMusicState("calm")
+		end
+
+		-- Clear remaining enemies
+		if EnemyService and EnemyService.ClearAllEnemies then
+			EnemyService:ClearAllEnemies()
+		end
+
+		-- Determine game over reason
+		local reason = "base_destroyed"
+		if CombatService and CombatService.GetBaseHP and CombatService:GetBaseHP() > 0 then
+			reason = "all_players_dead"
+		end
+
+		-- Notify clients
+		if RemoteService then
+			RemoteService:FireAllClients("GameStateUpdate", "GameOver")
+		end
+
+		-- Fire game over signal
+		self.OnGameOver:Fire(reason)
+	end,
+	tick = function(_self, _dt)
+		-- No-op: game over is terminal
+	end,
+}
+
+-- Assemble state handler lookup
+stateHandlers = {
+	Idle = IdleState,
+	Countdown = CountdownState,
+	Active = ActiveState,
+	Intermission = IntermissionState,
+	GameOver = GameOverState,
+}
+
+--[[
+	_transitionTo: Internal state transition with enter callback.
+
+	@param newState GameState -- Target state
+]]
+function WaveService:_transitionTo(newState: GameState)
+	self._state = newState
+	local handler = stateHandlers[newState]
+	if handler and handler.enter then
+		handler.enter(self)
+	end
+end
+
+--[[
+	OnInit: Synchronous initialization during bootstrap.
+	Creates signals, initializes internal state. No yielding allowed.
+]]
+function WaveService:OnInit()
+	-- Create signals for inter-service communication
+	self.OnWaveStarted = Signal.new()
+	self.OnWaveEnded = Signal.new()
+	self.OnGameOver = Signal.new()
+
+	-- Initialize state
+	self._state = "Idle" :: GameState
+	self._currentWave = 0
+	self._stateTimer = 0
+	self._waveEnemiesRemaining = 0
+	self._waveEnemiesTotal = 0
+	self._allEnemiesSpawned = false
+	self._waveTrove = nil
+end
+
+--[[
+	OnStart: Async startup after all services initialized.
+	Resolves service references, connects Heartbeat, handles late-joining players.
+]]
+function WaveService:OnStart()
+	-- Resolve service references via require (all services are initialized by now)
+	local ServerServices = script.Parent
+	local ok
+
+	ok, AudioService = pcall(function()
+		return require(ServerServices:FindFirstChild("AudioService"))
+	end)
+	if not ok then
+		warn("[WaveService] AudioService not found -- audio integration disabled")
+		AudioService = nil
+	end
+
+	ok, RemoteService = pcall(function()
+		return require(ServerServices:FindFirstChild("RemoteService"))
+	end)
+	if not ok then
+		warn("[WaveService] RemoteService not found -- client notifications disabled")
+		RemoteService = nil
+	end
+
+	-- EnemyService and CombatService will be created in Plans 02/03
+	-- Attempt to resolve them but expect nil during Plan 01 execution
+	ok, EnemyService = pcall(function()
+		return require(ServerServices:FindFirstChild("EnemyService"))
+	end)
+	if not ok then
+		EnemyService = nil
+	end
+
+	ok, CombatService = pcall(function()
+		return require(ServerServices:FindFirstChild("CombatService"))
+	end)
+	if not ok then
+		CombatService = nil
+	end
+
+	-- Connect Heartbeat for state machine ticking
+	self._heartbeatConnection = RunService.Heartbeat:Connect(function(dt: number)
+		local handler = stateHandlers[self._state]
+		if handler and handler.tick then
+			handler.tick(self, dt)
+		end
+	end)
+
+	-- Handle late-joining players: send enemy snapshot if game is in progress
+	Players.PlayerAdded:Connect(function(player: Player)
+		if self._state == "Active" or self._state == "Intermission" then
+			-- Send current game state
+			if RemoteService then
+				RemoteService:FireClient("GameStateUpdate", player, self._state)
+				RemoteService:FireClient("WaveUpdate", player, self._currentWave, self._waveEnemiesRemaining)
+			end
+
+			-- Send enemy snapshot for late joiners
+			if EnemyService and EnemyService.GetSnapshot then
+				local snapshot = EnemyService:GetSnapshot()
+				if RemoteService and snapshot then
+					RemoteService:FireClient("EnemySnapshot", player, snapshot)
+				end
+			end
+		end
+	end)
+end
+
+----------------------------------------------------------------------
+-- Public API
+----------------------------------------------------------------------
+
+--[[
+	StartGame: Begin the game loop. Transitions from Idle to Countdown.
+	Called when the first player is ready or lobby countdown expires.
+]]
+function WaveService:StartGame()
+	if self._state ~= "Idle" then
+		warn("[WaveService] StartGame called but state is " .. self._state .. " (expected Idle)")
+		return
+	end
+
+	self._currentWave = 0
+	self:_transitionTo("Countdown")
+end
+
+--[[
+	GetCurrentWave: Returns the current wave number.
+
+	@return number -- Current wave (0 if game hasn't started)
+]]
+function WaveService:GetCurrentWave(): number
+	return self._currentWave
+end
+
+--[[
+	GetState: Returns the current game state.
+
+	@return GameState -- Current state string
+]]
+function WaveService:GetState(): GameState
+	return self._state
+end
+
+--[[
+	NotifyEnemyDied: Called by EnemyService when an enemy is killed.
+	Decrements the remaining enemy count for the current wave.
+]]
+function WaveService:NotifyEnemyDied()
+	self._waveEnemiesRemaining = math.max(0, self._waveEnemiesRemaining - 1)
+end
+
+--[[
+	NotifyAllEnemiesSpawned: Called by EnemyService when all enemies for the
+	current wave have been spawned (they may still be alive).
+]]
+function WaveService:NotifyAllEnemiesSpawned()
+	self._allEnemiesSpawned = true
+end
+
+--[[
+	CheckGameOver: Called by CombatService when base or player HP changes.
+	Forces an immediate game-over check outside the normal tick cycle.
+]]
+function WaveService:CheckGameOver()
+	if self._state ~= "Active" then
+		return
+	end
+
+	-- Base destroyed
+	if CombatService and CombatService.GetBaseHP and CombatService:GetBaseHP() <= 0 then
+		self:_transitionTo("GameOver")
+		return
+	end
+
+	-- All players dead
+	if CombatService and CombatService.AreAllPlayersDead and CombatService:AreAllPlayersDead() then
+		self:_transitionTo("GameOver")
+		return
+	end
+end
+
+----------------------------------------------------------------------
+-- Wave Scaling API (used by EnemyService to determine wave parameters)
+----------------------------------------------------------------------
+
+--[[
+	GetWaveParameters: Returns scaling parameters for the given wave.
+	EnemyService calls this to know how many enemies to spawn, their stats, etc.
+
+	@param wave number -- Wave number
+	@return table -- { enemyCount, hpMultiplier, speedMultiplier, spawnInterval }
+]]
+function WaveService:GetWaveParameters(wave: number): {
+	enemyCount: number,
+	hpMultiplier: number,
+	speedMultiplier: number,
+	spawnInterval: number,
+}
+	return {
+		enemyCount = _calculateEnemyCount(wave),
+		hpMultiplier = _calculateHPMultiplier(wave),
+		speedMultiplier = _calculateSpeedMultiplier(wave),
+		spawnInterval = _calculateSpawnInterval(wave),
+	}
+end
+
+--[[
+	GetActiveSpawnDirections: Returns which spawn directions are unlocked for the given wave.
+	Direction escalation follows user decision:
+	- Waves 1-3: FRONT only
+	- Waves 4-7: FRONT + SIDES
+	- Waves 8+: FRONT + SIDES + ABOVE
+
+	@param wave number -- Wave number
+	@return { string } -- Array of direction keys ("FRONT", "SIDES", "ABOVE")
+]]
+function WaveService:GetActiveSpawnDirections(wave: number): { string }
+	local directions = { "FRONT" }
+
+	if wave >= GameConfig.WAVE.DIRECTION_UNLOCK.SIDES then
+		table.insert(directions, "SIDES")
+	end
+
+	if wave >= GameConfig.WAVE.DIRECTION_UNLOCK.ABOVE then
+		table.insert(directions, "ABOVE")
+	end
+
+	return directions
+end
+
+return WaveService
