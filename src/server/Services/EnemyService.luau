@@ -46,6 +46,11 @@ export type EnemyData = {
 	speed: number,
 	damage: number,
 	collisionDamage: number,
+	-- Phase 4: Weapon effect fields
+	slowFactor: number?,       -- 0-0.75, applied by Frost Ray
+	slowRefreshTime: number?,  -- os.clock when slow was last applied/refreshed
+	shieldDisabled: boolean?,  -- true when EMP disables shields
+	shieldDisableTime: number?, -- os.clock when shield disable expires
 }
 
 type FormationType = "V" | "Line" | "Cluster"
@@ -258,6 +263,11 @@ local function _spawnEnemy(enemyType: string, position: Vector3, spawnDelay: num
 		speed = template.speed * speedMultiplier,
 		damage = template.damage,
 		collisionDamage = template.collisionDamage,
+		-- Phase 4: Weapon effect fields (initialized to neutral)
+		slowFactor = 0,
+		slowRefreshTime = 0,
+		shieldDisabled = false,
+		shieldDisableTime = 0,
 	}
 
 	table.insert(enemies, enemy)
@@ -342,8 +352,11 @@ local function _tickScout(enemy: EnemyData, dt: number)
 	local driftOffset = math.sin(os.clock() * driftFreq * 2 * math.pi + enemy.id * 1.7) * driftAmp
 	local driftVector = perp * driftOffset * dt
 
+	-- Apply slow factor from Frost Ray (Phase 4)
+	local effectiveSpeed = enemy.speed * (1 - (enemy.slowFactor or 0))
+
 	-- Move toward base
-	local moveVector = baseDir * enemy.speed * dt
+	local moveVector = baseDir * effectiveSpeed * dt
 	enemy.position = enemy.position + moveVector + driftVector
 end
 
@@ -376,7 +389,10 @@ local function _tickHunter(enemy: EnemyData, dt: number)
 	local driftOffset = math.sin(os.clock() * driftFreq * 2 * math.pi + enemy.id * 2.3) * driftAmp
 	local driftVector = perp * driftOffset * dt
 
-	local moveVector = baseDir * enemy.speed * dt
+	-- Apply slow factor from Frost Ray (Phase 4)
+	local effectiveSpeed = enemy.speed * (1 - (enemy.slowFactor or 0))
+
+	local moveVector = baseDir * effectiveSpeed * dt
 	enemy.position = enemy.position + moveVector + driftVector
 
 	-- Projectile firing logic
@@ -627,6 +643,20 @@ function EnemyService:OnStart()
 				_tickHunter(enemy, dt)
 			end
 
+			-- Phase 4: Slow decay -- reduce slowFactor when not refreshed recently
+			if (enemy.slowFactor or 0) > 0 then
+				local timeSinceRefresh = now - (enemy.slowRefreshTime or 0)
+				if timeSinceRefresh > 0.5 then
+					enemy.slowFactor = math.max(0, (enemy.slowFactor :: number) - 0.10 * dt)
+				end
+			end
+
+			-- Phase 4: Shield disable expiry
+			if enemy.shieldDisabled and (enemy.shieldDisableTime or 0) > 0 and now >= (enemy.shieldDisableTime :: number) then
+				enemy.shieldDisabled = false
+				enemy.shieldDisableTime = 0
+			end
+
 			-- Check collision with base
 			local baseDist = (enemy.position - BASE_TARGET).Magnitude
 			if baseDist < 8 then
@@ -850,7 +880,7 @@ end
 
 --[[
 	GetAllAliveEnemies: Returns a list of all alive enemy ids and positions.
-	Used by CombatService for turret targeting.
+	Used by CombatService for turret targeting and WeaponService for hit detection.
 
 	@return { { id: number, position: Vector3 } }
 ]]
@@ -865,6 +895,56 @@ function EnemyService:GetAllAliveEnemies(): { { id: number, position: Vector3 } 
 		end
 	end
 	return result
+end
+
+--[[
+	GetEnemyById: Returns the raw enemy data entry for direct field manipulation.
+	Used by WeaponService to apply slow/shield effects to enemy data.
+
+	@param enemyId number -- target enemy id
+	@return EnemyData? -- the enemy data or nil if not found/alive
+]]
+function EnemyService:GetEnemyById(enemyId: number): EnemyData?
+	for _, enemy in enemies do
+		if enemy.id == enemyId and enemy.state == "alive" then
+			return enemy
+		end
+	end
+	return nil
+end
+
+--[[
+	ApplySlow: Apply slow effect to an enemy (Frost Ray).
+	Stacks slowPerHit up to maxSlow, refreshes timestamp.
+
+	@param enemyId number -- target enemy id
+	@param slowPerHit number -- slow amount to add (e.g. 0.15)
+	@param maxSlow number -- maximum total slow (e.g. 0.75)
+]]
+function EnemyService:ApplySlow(enemyId: number, slowPerHit: number, maxSlow: number)
+	for _, enemy in enemies do
+		if enemy.id == enemyId and enemy.state == "alive" then
+			enemy.slowFactor = math.min(maxSlow, (enemy.slowFactor or 0) + slowPerHit)
+			enemy.slowRefreshTime = os.clock()
+			return
+		end
+	end
+end
+
+--[[
+	ApplyShieldDisable: Disable shields on an enemy (EMP Blaster).
+
+	@param enemyId number -- target enemy id
+	@param duration number -- seconds for shield disable to last
+]]
+function EnemyService:ApplyShieldDisable(enemyId: number, duration: number)
+	for _, enemy in enemies do
+		if enemy.id == enemyId and enemy.state == "alive" then
+			enemy.shieldDisabled = true
+			enemy.shieldDisableTime = os.clock() + duration
+			return
+		end
+	end
 end
 
 return EnemyService

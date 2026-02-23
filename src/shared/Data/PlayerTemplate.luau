@@ -41,6 +41,7 @@ export type PlayerData = {
 	-- Weapons (Phase 1 schema, Phase 4 implementation)
 	weapons: { WeaponEntry },
 	equippedWeaponId: string?,
+	loadout: { string? }, -- 3-slot weapon loadout (weaponId or nil per slot)
 
 	-- Lifetime Stats (Phase 1 schema, tracked from Phase 3+)
 	stats: {
@@ -106,6 +107,7 @@ PlayerTemplate.DEFAULT_DATA: PlayerData = {
 		},
 	},
 	equippedWeaponId = "LaserPistol",
+	loadout = {"LaserPistol", nil, nil},
 
 	stats = {
 		totalKills = 0,

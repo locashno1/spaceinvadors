@@ -151,33 +151,84 @@ Remotes.TurretFired = {
 }
 
 ----------------------------------------------------------------------
--- Future Phase Placeholders (uncomment when implementing)
+-- Phase 4: Weapon Remotes
 ----------------------------------------------------------------------
 
--- Phase 4: Weapon Remotes
--- Remotes.PurchaseWeapon = {
--- 	name = "PurchaseWeapon",
--- 	type = "Function",
--- 	direction = "ClientToServer",
--- 	validate = t.tuple(Validators.isWeaponId),
--- 	cooldown = 0.5,
--- }
+-- Server notifies all clients of a weapon fire (for visuals)
+Remotes.WeaponFired = {
+	name = "WeaponFired",
+	type = "Event",
+	direction = "ServerToClient",
+	validate = nil,
+	cooldown = nil,
+}
 
--- Remotes.UpgradeWeapon = {
--- 	name = "UpgradeWeapon",
--- 	type = "Function",
--- 	direction = "ClientToServer",
--- 	validate = t.tuple(Validators.isWeaponId, Validators.isNonEmptyString),
--- 	cooldown = 0.5,
--- }
+-- Client switches active weapon slot (1-3)
+Remotes.SwitchWeaponSlot = {
+	name = "SwitchWeaponSlot",
+	type = "Event",
+	direction = "ClientToServer",
+	validate = t.tuple(t.integer),
+	cooldown = 0.1,
+}
 
--- Remotes.EquipWeapon = {
--- 	name = "EquipWeapon",
--- 	type = "Event",
--- 	direction = "ClientToServer",
--- 	validate = t.tuple(Validators.isWeaponId),
--- 	cooldown = 0.2,
--- }
+-- Client requests reload for current weapon
+Remotes.RequestReload = {
+	name = "RequestReload",
+	type = "Event",
+	direction = "ClientToServer",
+	validate = nil,
+	cooldown = 0.2,
+}
+
+-- Server confirms reload has started
+Remotes.ReloadStarted = {
+	name = "ReloadStarted",
+	type = "Event",
+	direction = "ServerToClient",
+	validate = nil,
+	cooldown = nil,
+}
+
+-- Server confirms reload completed
+Remotes.ReloadCompleted = {
+	name = "ReloadCompleted",
+	type = "Event",
+	direction = "ServerToClient",
+	validate = nil,
+	cooldown = nil,
+}
+
+-- Server sends authoritative ammo count to client
+Remotes.AmmoUpdate = {
+	name = "AmmoUpdate",
+	type = "Event",
+	direction = "ServerToClient",
+	validate = nil,
+	cooldown = nil,
+}
+
+-- Server confirms weapon equipped (after slot switch)
+Remotes.WeaponEquipped = {
+	name = "WeaponEquipped",
+	type = "Event",
+	direction = "ServerToClient",
+	validate = nil,
+	cooldown = nil,
+}
+
+-- Client updates loadout slots (intermission only)
+Remotes.UpdateLoadout = {
+	name = "UpdateLoadout",
+	type = "Event",
+	direction = "ClientToServer",
+	validate = t.tuple(t.table),
+	cooldown = 0.5,
+}
+
+----------------------------------------------------------------------
+-- Future Phase Placeholders (uncomment when implementing)
+----------------------------------------------------------------------
 
 -- Phase 5: HUD Remotes
 -- Remotes.UpdateHUD = {

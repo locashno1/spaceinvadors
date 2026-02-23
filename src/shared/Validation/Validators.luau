@@ -14,16 +14,19 @@ local Validators = {}
 Validators.isPositiveInteger = t.intersection(t.integer, t.numberMin(0))
 Validators.isPositiveNumber = t.numberMin(0)
 
--- Weapon ID validator (all 7 weapons from the roadmap)
+-- Weapon ID validator (all 7 weapons -- updated Phase 4)
 Validators.isWeaponId = t.union(
 	t.literal("LaserPistol"),
 	t.literal("PlasmaRifle"),
-	t.literal("IonShotgun"),
-	t.literal("NeutronSniper"),
+	t.literal("GatlingLaser"),
 	t.literal("RocketLauncher"),
-	t.literal("TeslaCannon"),
-	t.literal("GravityGun")
+	t.literal("Railgun"),
+	t.literal("EMPBlaster"),
+	t.literal("FrostRay")
 )
+
+-- Loadout slot validator (1-3)
+Validators.isLoadoutSlot = t.numberConstrained(1, 3)
 
 -- Currency type validator
 Validators.isCurrencyType = t.union(t.literal("dollars"), t.literal("stars"), t.literal("xp"))

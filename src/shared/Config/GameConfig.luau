@@ -146,8 +146,162 @@ GameConfig.TURRET = {
 	DAMAGE = 8, FIRE_RATE = 0.8, RANGE = 120, COUNT = 4,
 }
 
-GameConfig.TEMP_WEAPON = {
-	DAMAGE = 10, FIRE_RATE = 0.3, RANGE = 150, PROJECTILE_SPEED = 200,
+-- Phase 3 temporary weapon (superseded by WEAPONS table below; kept for turret reference)
+-- GameConfig.TEMP_WEAPON = {
+-- 	DAMAGE = 10, FIRE_RATE = 0.3, RANGE = 150, PROJECTILE_SPEED = 200,
+-- }
+
+----------------------------------------------------------------------
+-- Phase 4: Weapons & Shooting
+----------------------------------------------------------------------
+
+GameConfig.WEAPONS = {
+	LaserPistol = {
+		displayName = "Laser Pistol",
+		damage = 10,
+		fireRate = 0.3,
+		range = 150,
+		magazineSize = 20,
+		reloadTime = 1.5,
+		fireMode = "semi",
+		hitType = "single",
+		price = 0,
+		recoilIntensity = 0.3,
+		projectileColor = Color3.fromRGB(0, 220, 255),
+		accentColor = Color3.fromRGB(0, 220, 255),
+		projectileSize = 0.15,
+		soundId = "rbxassetid://0",
+	},
+	PlasmaRifle = {
+		displayName = "Plasma Rifle",
+		damage = 20,
+		fireRate = 0.25,
+		range = 120,
+		magazineSize = 15,
+		reloadTime = 2.0,
+		fireMode = "auto",
+		hitType = "single",
+		price = 25,
+		recoilIntensity = 0.5,
+		projectileColor = Color3.fromRGB(160, 50, 255),
+		accentColor = Color3.fromRGB(160, 50, 255),
+		projectileSize = 0.4,
+		soundId = "rbxassetid://0",
+	},
+	GatlingLaser = {
+		displayName = "Gatling Laser",
+		damage = 8,
+		fireRate = 0.08,
+		range = 100,
+		magazineSize = 60,
+		reloadTime = 3.0,
+		fireMode = "auto",
+		hitType = "single",
+		price = 50,
+		recoilIntensity = 0.2,
+		projectileColor = Color3.fromRGB(255, 200, 0),
+		accentColor = Color3.fromRGB(255, 200, 0),
+		projectileSize = 0.1,
+		soundId = "rbxassetid://0",
+	},
+	RocketLauncher = {
+		displayName = "Rocket Launcher",
+		damage = 80,
+		fireRate = 2.0,
+		range = 200,
+		magazineSize = 4,
+		reloadTime = 3.5,
+		fireMode = "semi",
+		hitType = "aoe",
+		aoeRadius = 12,
+		aoeFalloff = 0.5,
+		projectileSpeed = 120,
+		price = 75,
+		recoilIntensity = 1.0,
+		projectileColor = Color3.fromRGB(255, 80, 0),
+		accentColor = Color3.fromRGB(255, 80, 0),
+		projectileSize = 0.6,
+		soundId = "rbxassetid://0",
+	},
+	Railgun = {
+		displayName = "Railgun",
+		damage = 150,
+		fireRate = 2.5,
+		range = 300,
+		magazineSize = 3,
+		reloadTime = 4.0,
+		fireMode = "semi",
+		hitType = "penetrate",
+		maxPenetration = 3,
+		penetrationDecay = {1.0, 0.7, 0.4},
+		price = 100,
+		recoilIntensity = 1.0,
+		projectileColor = Color3.fromRGB(100, 180, 255),
+		accentColor = Color3.fromRGB(100, 180, 255),
+		projectileSize = 0.5,
+		soundId = "rbxassetid://0",
+	},
+	EMPBlaster = {
+		displayName = "EMP Blaster",
+		damage = 5,
+		fireRate = 0.4,
+		range = 100,
+		magazineSize = 12,
+		reloadTime = 2.0,
+		fireMode = "semi",
+		hitType = "emp",
+		empRadius = 8,
+		empDuration = 4.0,
+		price = 60,
+		recoilIntensity = 0.4,
+		projectileColor = Color3.fromRGB(0, 255, 150),
+		accentColor = Color3.fromRGB(0, 255, 150),
+		projectileSize = 0.3,
+		soundId = "rbxassetid://0",
+	},
+	FrostRay = {
+		displayName = "Frost Ray",
+		damage = 12,
+		fireRate = 0.12,
+		range = 80,
+		magazineSize = 40,
+		reloadTime = 2.5,
+		fireMode = "auto",
+		hitType = "frost",
+		slowPerHit = 0.15,
+		maxSlow = 0.75,
+		slowDecayRate = 0.10,
+		slowDecayDelay = 0.5,
+		price = 40,
+		recoilIntensity = 0.15,
+		projectileColor = Color3.fromRGB(150, 220, 255),
+		accentColor = Color3.fromRGB(150, 220, 255),
+		projectileSize = 0.2,
+		soundId = "rbxassetid://0",
+	},
+}
+
+-- Ordered list of all weapon IDs for iteration
+GameConfig.WEAPON_IDS = {
+	"LaserPistol", "PlasmaRifle", "GatlingLaser", "RocketLauncher",
+	"Railgun", "EMPBlaster", "FrostRay",
+}
+
+-- Loadout settings
+GameConfig.LOADOUT = {
+	MAX_SLOTS = 3,
+	DEFAULT_SLOT_1 = "LaserPistol",
+}
+
+-- Per-weapon grip offset for Motor6D C0 positioning
+GameConfig.WEAPON_MODELS = {
+	LaserPistol   = { gripOffset = CFrame.new(0, -0.5, -0.3) },
+	PlasmaRifle   = { gripOffset = CFrame.new(0, -0.5, -0.4) },
+	GatlingLaser  = { gripOffset = CFrame.new(0, -0.6, -0.5) },
+	RocketLauncher = { gripOffset = CFrame.new(0.1, -0.5, -0.6) },
+	Railgun       = { gripOffset = CFrame.new(0, -0.5, -0.5) },
+	EMPBlaster    = { gripOffset = CFrame.new(0, -0.5, -0.3) },
+	FrostRay      = { gripOffset = CFrame.new(0, -0.5, -0.4) },
 }
 
 GameConfig.NETWORK = {
@@ -181,16 +335,7 @@ GameConfig.BASE_TARGET = Vector3.new(0, 5, 60)
 -- Future Phase Placeholders (uncomment and fill when implementing)
 ----------------------------------------------------------------------
 
--- Phase 4: Weapon Stats
--- GameConfig.WEAPONS = {
---     LaserPistol = { damage = 10, fireRate = 0.3, range = 100, price = 0 },
---     PlasmaRifle = { damage = 15, fireRate = 0.2, range = 120, price = 500 },
---     IonShotgun = { damage = 25, fireRate = 0.8, range = 40, price = 750 },
---     NeutronSniper = { damage = 50, fireRate = 1.5, range = 300, price = 1000 },
---     RocketLauncher = { damage = 80, fireRate = 2.0, range = 150, price = 1500 },
---     TeslaCannon = { damage = 20, fireRate = 0.1, range = 80, price = 2000 },
---     GravityGun = { damage = 5, fireRate = 0.5, range = 60, price = 2500 },
--- }
+-- Phase 4: Weapon Stats (ACTIVE -- see WEAPONS table above)
 
 -- Phase 7: Economy Rates
 -- GameConfig.DOLLARS_PER_KILL = 10           -- Base dollars per enemy kill
