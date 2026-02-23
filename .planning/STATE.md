@@ -10,18 +10,18 @@ See: .planning/PROJECT.md (updated 2026-02-19)
 ## Current Position
 
 Phase: 3 of 10 (Core Combat Loop)
-Plan: 2 of 3 in current phase
-Status: Executing plans
-Last activity: 2026-02-23 -- Completed 03-02-PLAN.md
+Plan: 3 of 3 in current phase
+Status: Phase complete
+Last activity: 2026-02-23 -- Completed 03-03-PLAN.md
 
-Progress: [##........] 24%
+Progress: [###.......] 30%
 
 ## Performance Metrics
 
 **Velocity:**
-- Total plans completed: 7
-- Average duration: 4 min
-- Total execution time: 0.5 hours
+- Total plans completed: 8
+- Average duration: 5 min
+- Total execution time: 0.6 hours
 
 **By Phase:**
 
@@ -29,10 +29,10 @@ Progress: [##........] 24%
 |-------|-------|-------|----------|
 | 01-foundation-infrastructure | 3 | 12 min | 4 min |
 | 02-space-station-environment | 2 | 8 min | 4 min |
-| 03-core-combat-loop | 2 | 10 min | 5 min |
+| 03-core-combat-loop | 3 | 16 min | 5 min |
 
 **Recent Trend:**
-- Last 5 plans: 02-02 (3 min), 02-01 (5 min), 03-01 (4 min), 03-02 (6 min)
+- Last 5 plans: 02-01 (5 min), 03-01 (4 min), 03-02 (6 min), 03-03 (6 min)
 - Trend: Consistent
 
 *Updated after each plan completion*
@@ -78,6 +78,11 @@ Recent decisions affecting current work:
 - 03-02: Enemy HP bar created lazily on first hit (not pre-allocated) to avoid per-model overhead
 - 03-02: UnreliableRemoteEvent accessed directly for position sync to ensure unreliable delivery
 - 03-02: WeldConstraints attach model parts so BulkMoveTo only moves root parts
+- 03-03: Server-side ray-sphere intersection (3 stud hit radius) for data-only enemy hit detection
+- 03-03: Per-player fire rate tracking at 0.3s in CombatService beyond RemoteService 0.05s cooldown
+- 03-03: Death camera uses CFrame.lookAt from (0,5,8) offset for atmospheric overhead view
+- 03-03: Damage flash uses UIGradient vignette -- subtle red edges, not jarring per user decision
+- 03-03: Auto-turrets use magenta neon accents matching station synthwave aesthetic
 
 ### Pending Todos
 
@@ -90,5 +95,5 @@ None yet.
 ## Session Continuity
 
 Last session: 2026-02-23
-Stopped at: Completed 03-02-PLAN.md
-Resume file: .planning/phases/03-core-combat-loop/03-02-SUMMARY.md
+Stopped at: Completed 03-03-PLAN.md (Phase 3 complete)
+Resume file: .planning/phases/03-core-combat-loop/03-03-SUMMARY.md

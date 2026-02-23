@@ -27,10 +27,10 @@ Requirements for initial release. Each maps to roadmap phases.
 - [ ] **CMBT-07**: Boss (Mothership) appears every 10 waves with multiple attack phases and weak points
 - [x] **CMBT-08**: Enemies use custom NPC system (data-driven server, batched client rendering) -- not Humanoids
 - [x] **CMBT-09**: Aliens approach from multiple directions -- front, sides, and above
-- [ ] **CMBT-10**: Player has 100 HP, takes damage from alien projectiles and collisions
-- [ ] **CMBT-11**: Dead player respawns after 5 seconds in the spawn zone
-- [ ] **CMBT-12**: Base has 1000 HP -- aliens that reach the base deal damage to it
-- [ ] **CMBT-13**: Game Over when base is destroyed or all players are dead simultaneously
+- [x] **CMBT-10**: Player has 100 HP, takes damage from alien projectiles and collisions
+- [x] **CMBT-11**: Dead player respawns after 5 seconds in the spawn zone
+- [x] **CMBT-12**: Base has 1000 HP -- aliens that reach the base deal damage to it
+- [x] **CMBT-13**: Game Over when base is destroyed or all players are dead simultaneously
 - [ ] **CMBT-14**: Endless waves after Wave 20 with continuously scaling difficulty for highscore chasing
 - [ ] **CMBT-15**: 30-second intermission between waves with countdown timer display
 - [x] **CMBT-16**: Enemy positions synced to clients via UnreliableRemoteEvent at 10Hz with compressed data
@@ -181,10 +181,10 @@ Which phases cover which requirements. Updated during roadmap creation.
 | CMBT-03 | Phase 3 | Complete |
 | CMBT-08 | Phase 3 | Complete |
 | CMBT-09 | Phase 3 | In Progress |
-| CMBT-10 | Phase 3 | Pending |
-| CMBT-11 | Phase 3 | Pending |
-| CMBT-12 | Phase 3 | Pending |
-| CMBT-13 | Phase 3 | Pending |
+| CMBT-10 | Phase 3 | Complete |
+| CMBT-11 | Phase 3 | Complete |
+| CMBT-12 | Phase 3 | Complete |
+| CMBT-13 | Phase 3 | Complete |
 | CMBT-15 | Phase 3 | In Progress |
 | CMBT-16 | Phase 3 | Complete |
 | WEAP-01 | Phase 4 | Pending |
