@@ -67,12 +67,12 @@ Plans:
   3. Enemies use a custom NPC system (not Humanoids) with server-side data tables and batched client rendering at 10Hz -- server maintains 30+ Hz heartbeat with 50+ active enemies
   4. Player has 100 HP, takes damage from alien projectiles and collisions, and respawns after 5 seconds in the spawn zone when killed
   5. Base has 1000 HP, takes damage from aliens that reach it, and Game Over triggers when base is destroyed or all players die simultaneously
-**Plans**: TBD
+**Plans:** 3 plans
 
 Plans:
-- [ ] 03-01: TBD
-- [ ] 03-02: TBD
-- [ ] 03-03: TBD
+- [ ] 03-01-PLAN.md -- Shared config (wave/enemy/combat constants), combat remote definitions, WaveService state machine (Idle/Countdown/Active/Intermission/GameOver) with dynamic intermissions
+- [ ] 03-02-PLAN.md -- EnemyService data-driven NPC system (Scout/Hunter types, spawning, movement, buffer-packed 10Hz sync) and EnemyController client rendering (model pool, Lerp interpolation, BulkMoveTo, portal effects, HP bars)
+- [ ] 03-03-PLAN.md -- CombatService (player HP, base HP, temp laser raycast, auto-turrets, game over logic) and CombatController (crosshair, fire input, laser visuals, death camera, damage feedback)
 
 ### Phase 4: Weapons & Shooting
 **Goal**: Players can aim and shoot with 7 distinct weapons, each with unique damage, fire rate, range, and special effects -- combat feels responsive and satisfying
