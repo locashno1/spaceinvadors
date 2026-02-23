@@ -3,17 +3,20 @@
 	CombatService.luau
 	Server-authoritative combat system for Galactic Defenders.
 
-	Manages all damage calculations, player HP lifecycle (damage, death, respawn),
-	base HP tracking, temporary laser weapon with server-side ray-sphere intersection,
+	Manages player HP lifecycle (damage, death, respawn), base HP tracking,
 	auto-turret targeting loops, and game over condition checking.
 
 	ALL damage flows through this service -- clients never tell the server damage amounts.
 	Humanoid:TakeDamage is used for player HP (respects ForceField automatically).
 
+	Weapon fire handling is delegated to WeaponService (Phase 4). WeaponService
+	registers the FireWeapon remote handler and handles all weapon-specific hit
+	detection, ammo tracking, and loadout management.
+
 	Follows Loader lifecycle: OnInit (sync setup) then OnStart (async startup).
 
 	Requirements: CMBT-10 (player HP), CMBT-11 (respawn), CMBT-12 (base HP),
-	CMBT-13 (game over), temp weapon and auto-turrets for playable combat.
+	CMBT-13 (game over), auto-turrets for playable combat.
 ]]
 
 local Players = game:GetService("Players")
@@ -27,6 +30,7 @@ local GameConfig = require(ReplicatedStorage.Shared.Config.GameConfig)
 local RemoteService: any = nil
 local WaveService: any = nil
 local EnemyService: any = nil
+local WeaponService: any = nil
 
 local CombatService = {}
 
@@ -39,9 +43,6 @@ CombatService._deadPlayers = {} :: { [Player]: boolean }
 
 -- Base HP
 CombatService._baseHP = 0 :: number
-
--- Per-player fire rate tracking: [userId] = lastFireTime (os.clock)
-CombatService._lastFireTime = {} :: { [number]: number }
 
 -- Per-player collision cooldown to prevent rapid collision damage
 CombatService._lastCollisionTime = {} :: { [number]: { [number]: number } }
@@ -88,7 +89,6 @@ function CombatService:OnInit()
 
 	-- Initialize tracking tables
 	self._deadPlayers = {}
-	self._lastFireTime = {}
 	self._lastCollisionTime = {}
 	self._playerConnections = {}
 	self._turrets = {}
@@ -130,6 +130,13 @@ function CombatService:OnStart()
 		EnemyService = nil
 	end
 
+	ok, WeaponService = pcall(function()
+		return require(ServerServices:FindFirstChild("WeaponService"))
+	end)
+	if not ok then
+		WeaponService = nil
+	end
+
 	-- Adjust SpawnLocation ForceField duration to configured value
 	self:_configureSpawnLocations()
 
@@ -148,12 +155,8 @@ function CombatService:OnStart()
 		self:_cleanupPlayer(player)
 	end)
 
-	-- Register FireWeapon handler via RemoteService
-	if RemoteService then
-		RemoteService:RegisterHandler("FireWeapon", function(player: Player, aimDirection: Vector3)
-			self:_handleFireWeapon(player, aimDirection)
-		end)
-	end
+	-- NOTE: FireWeapon handler is registered by WeaponService (Phase 4).
+	-- CombatService no longer handles weapon fire directly.
 
 	-- Create auto-turrets
 	self:_createTurrets()
@@ -281,9 +284,8 @@ function CombatService:_cleanupPlayer(player: Player)
 	end
 	self._playerConnections[player.UserId] = nil
 
-	-- Remove from dead players and fire rate tracking
+	-- Remove from dead players and collision tracking
 	self._deadPlayers[player] = nil
-	self._lastFireTime[player.UserId] = nil
 	self._lastCollisionTime[player.UserId] = nil
 end
 
@@ -385,105 +387,13 @@ function CombatService:AreAllPlayersDead(): boolean
 end
 
 ----------------------------------------------------------------------
--- Temporary Laser Weapon (FireWeapon Handler)
+-- Weapon Fire (DELEGATED to WeaponService -- Phase 4)
 ----------------------------------------------------------------------
-
---[[
-	_handleFireWeapon: Server-authoritative weapon fire handler.
-	Validates fire rate, performs ray-sphere intersection against data-table enemies,
-	applies damage, and sends visual feedback to all clients.
-
-	@param player Player -- Firing player
-	@param aimDirection Vector3 -- Aim direction from client camera
-]]
-function CombatService:_handleFireWeapon(player: Player, aimDirection: Vector3)
-	-- Validate player is alive
-	local character = player.Character
-	if not character then
-		return
-	end
-
-	local humanoid = character:FindFirstChildOfClass("Humanoid")
-	if not humanoid or humanoid.Health <= 0 then
-		return
-	end
-
-	local rootPart = character:FindFirstChild("HumanoidRootPart") :: BasePart?
-	if not rootPart then
-		return
-	end
-
-	-- Enforce fire rate beyond RemoteService cooldown
-	local now = os.clock()
-	local lastFire = self._lastFireTime[player.UserId]
-	if lastFire and (now - lastFire) < GameConfig.TEMP_WEAPON.FIRE_RATE then
-		return -- Too fast, silently reject
-	end
-	self._lastFireTime[player.UserId] = now
-
-	-- Server-authoritative raycast
-	local origin = rootPart.Position
-	local aimDir = aimDirection.Unit
-	local maxRange = GameConfig.TEMP_WEAPON.RANGE
-
-	-- Calculate hit point (default to max range if no hit)
-	local hitPoint = origin + aimDir * maxRange
-	local hitEnemyId: number? = nil
-
-	-- First: check workspace geometry (can hit walls, cover, etc.)
-	local raycastParams = RaycastParams.new()
-	raycastParams.FilterType = Enum.RaycastFilterType.Exclude
-	raycastParams.FilterDescendantsInstances = { character }
-
-	local rayResult = workspace:Raycast(origin, aimDir * maxRange, raycastParams)
-	local maxCheckDistance = maxRange
-	if rayResult then
-		hitPoint = rayResult.Position
-		maxCheckDistance = (rayResult.Position - origin).Magnitude
-	end
-
-	-- Second: check data-table enemies via ray-sphere intersection
-	-- Enemies have NO server-side Instances, so workspace:Raycast won't hit them
-	if EnemyService and EnemyService.GetAllAliveEnemies then
-		local enemies = EnemyService:GetAllAliveEnemies()
-		local hitRadius = 3 -- studs, sphere intersection radius
-		local nearestDist = maxCheckDistance
-		local nearestEnemyId: number? = nil
-		local nearestHitPos: Vector3? = nil
-
-		for _, enemy in enemies do
-			-- Ray-sphere intersection test
-			local toEnemy = enemy.position - origin
-			local projection = toEnemy:Dot(aimDir)
-
-			-- Enemy must be in front of the player (dot product > 0)
-			if projection > 0 and projection < nearestDist then
-				-- Calculate perpendicular distance from ray to enemy center
-				local projectedPoint = origin + aimDir * projection
-				local distanceToRay = (enemy.position - projectedPoint).Magnitude
-
-				if distanceToRay < hitRadius then
-					nearestDist = projection
-					nearestEnemyId = enemy.id
-					nearestHitPos = enemy.position
-				end
-			end
-		end
-
-		if nearestEnemyId and nearestHitPos then
-			hitEnemyId = nearestEnemyId
-			hitPoint = nearestHitPos
-
-			-- Apply damage to enemy
-			EnemyService:DamageEnemy(nearestEnemyId, GameConfig.TEMP_WEAPON.DAMAGE)
-		end
-	end
-
-	-- Fire laser visual to all clients
-	if RemoteService then
-		RemoteService:FireAllClients("LaserFired", player, origin, hitPoint)
-	end
-end
+-- The Phase 3 _handleFireWeapon method has been removed.
+-- WeaponService now owns all weapon fire handling: fire dispatch with
+-- 5 weapon-specific hit detection handlers (single, penetrate, aoe,
+-- emp, frost), magazine ammo, reload, loadout management, and weapon
+-- model attachment. See WeaponService.luau.
 
 ----------------------------------------------------------------------
 -- Auto-Turret System
