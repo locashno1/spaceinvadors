@@ -444,8 +444,8 @@ function CombatService:_handleFireWeapon(player: Player, aimDirection: Vector3)
 
 	-- Second: check data-table enemies via ray-sphere intersection
 	-- Enemies have NO server-side Instances, so workspace:Raycast won't hit them
-	if EnemyService and EnemyService.GetAliveEnemies then
-		local enemies = EnemyService:GetAliveEnemies()
+	if EnemyService and EnemyService.GetAllAliveEnemies then
+		local enemies = EnemyService:GetAllAliveEnemies()
 		local hitRadius = 3 -- studs, sphere intersection radius
 		local nearestDist = maxCheckDistance
 		local nearestEnemyId: number? = nil
@@ -584,12 +584,12 @@ end
 	within range and fires if its cooldown has elapsed.
 ]]
 function CombatService:_turretTick(dt: number)
-	if not EnemyService or not EnemyService.GetAliveEnemies then
+	if not EnemyService or not EnemyService.GetAllAliveEnemies then
 		return
 	end
 
 	local now = os.clock()
-	local enemies = EnemyService:GetAliveEnemies()
+	local enemies = EnemyService:GetAllAliveEnemies()
 	if #enemies == 0 then
 		return
 	end
