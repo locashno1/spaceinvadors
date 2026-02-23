@@ -1,0 +1,870 @@
+--!strict
+--[[
+	EnemyService.luau
+	Data-driven enemy system for Galactic Defenders.
+
+	Manages all enemy lifecycle as pure data tables on the server:
+	spawning in formations, movement tick (Scout drift, Hunter projectiles),
+	collision detection (base + players), damage handling, death cleanup,
+	and buffer-packed position sync at 10Hz via UnreliableRemoteEvent.
+
+	NO Roblox Instances are created on the server for enemies.
+	All visual rendering is handled client-side by EnemyController.
+
+	Follows Loader lifecycle: OnInit (sync setup) then OnStart (async startup).
+
+	Requirements: CMBT-02 (Scout), CMBT-03 (Hunter), CMBT-08 (custom NPC),
+	              CMBT-09 (multi-direction), CMBT-16 (buffer sync)
+]]
+
+local Players = game:GetService("Players")
+local RunService = game:GetService("RunService")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+
+local GameConfig = require(ReplicatedStorage.Shared.Config.GameConfig)
+
+-- Forward-declare service references (resolved in OnStart via require)
+local RemoteService: any = nil
+local WaveService: any = nil
+local CombatService: any = nil
+
+----------------------------------------------------------------------
+-- Type Definitions
+----------------------------------------------------------------------
+
+export type EnemyData = {
+	id: number,
+	enemyType: "Scout" | "Hunter",
+	position: Vector3,
+	velocity: Vector3,
+	hp: number,
+	maxHp: number,
+	state: "alive" | "dying" | "dead",
+	spawnTime: number,
+	lastAttackTime: number,
+	targetPlayerId: number?,
+	speed: number,
+	damage: number,
+	collisionDamage: number,
+}
+
+type FormationType = "V" | "Line" | "Cluster"
+
+----------------------------------------------------------------------
+-- Module
+----------------------------------------------------------------------
+
+local EnemyService = {}
+
+-- Internal state
+local enemies: { EnemyData } = {}
+local nextEnemyId: number = 1
+
+-- Wave spawning state
+local currentWaveNumber: number = 0
+local totalWaveEnemies: number = 0
+local spawnedCount: number = 0
+local spawnQueue: { { enemyType: string, position: Vector3, spawnDelay: number } } = {}
+local spawnTimer: number = 0
+local spawnInterval: number = 2.0
+local hpMultiplier: number = 1.0
+local speedMultiplier: number = 1.0
+local isSpawning: boolean = false
+
+-- Sync state
+local syncAccumulator: number = 0
+local syncInterval: number = 1 / GameConfig.NETWORK.ENEMY_SYNC_RATE
+
+-- Constants
+local POSITION_SCALE = GameConfig.NETWORK.POSITION_SCALE
+local BYTES_PER_ENEMY = GameConfig.NETWORK.BYTES_PER_ENEMY
+local BASE_TARGET = GameConfig.BASE_TARGET
+
+----------------------------------------------------------------------
+-- Formation Patterns
+----------------------------------------------------------------------
+
+--[[
+	_getFormationOffsets: Generate position offsets for a formation.
+	V-shape: center ahead, wings behind at lateral offsets.
+	Line: perpendicular to movement with even spacing.
+	Cluster: random offsets within a radius.
+
+	@param formationType FormationType
+	@param count number -- enemies in the group (2-5)
+	@param movementDir Vector3 -- unit direction toward base
+	@return { Vector3 } -- offset positions
+]]
+local function _getFormationOffsets(formationType: FormationType, count: number, movementDir: Vector3): { Vector3 }
+	local offsets: { Vector3 } = {}
+
+	-- Get perpendicular direction (cross with up)
+	local perp = movementDir:Cross(Vector3.yAxis)
+	if perp.Magnitude < 0.01 then
+		perp = Vector3.xAxis
+	else
+		perp = perp.Unit
+	end
+
+	if formationType == "V" then
+		-- V-shape: center at front, wings behind at lateral offsets
+		local wingSpacing = 8
+		local depthSpacing = 6
+		for i = 1, count do
+			if i == 1 then
+				-- Lead enemy at center
+				table.insert(offsets, Vector3.zero)
+			else
+				-- Wing enemies: alternate left/right, further back
+				local side = if i % 2 == 0 then -1 else 1
+				local wingIndex = math.ceil((i - 1) / 2)
+				local lateralOffset = perp * (wingSpacing * wingIndex * side)
+				local depthOffset = movementDir * (-depthSpacing * wingIndex)
+				table.insert(offsets, lateralOffset + depthOffset)
+			end
+		end
+	elseif formationType == "Line" then
+		-- Line: perpendicular to movement direction
+		local spacing = 6
+		local startOffset = -(count - 1) * spacing / 2
+		for i = 1, count do
+			local lateralOffset = perp * (startOffset + (i - 1) * spacing)
+			table.insert(offsets, lateralOffset)
+		end
+	else -- "Cluster"
+		-- Cluster: random offsets within 5-stud radius
+		for _ = 1, count do
+			local angle = math.random() * math.pi * 2
+			local radius = math.random() * 5
+			local offset = perp * (math.cos(angle) * radius) + Vector3.yAxis * (math.sin(angle) * radius * 0.3)
+			table.insert(offsets, offset)
+		end
+	end
+
+	return offsets
+end
+
+--[[
+	_pickFormationType: Randomly select a formation type.
+	@return FormationType
+]]
+local function _pickFormationType(): FormationType
+	local roll = math.random(1, 3)
+	if roll == 1 then
+		return "V"
+	elseif roll == 2 then
+		return "Line"
+	else
+		return "Cluster"
+	end
+end
+
+----------------------------------------------------------------------
+-- Spawning
+----------------------------------------------------------------------
+
+--[[
+	_getSpawnPosition: Pick a random spawn position from active directions.
+	@param directions { string } -- active spawn direction keys
+	@return Vector3 -- spawn position
+]]
+local function _getSpawnPosition(directions: { string }): Vector3
+	-- Collect all available spawn points from active directions
+	local available: { Vector3 } = {}
+	for _, dir in directions do
+		local points = GameConfig.SPAWN_POINTS[dir]
+		if points then
+			for _, point in points do
+				table.insert(available, point)
+			end
+		end
+	end
+
+	if #available == 0 then
+		-- Fallback to front center
+		return Vector3.new(0, 15, -230)
+	end
+
+	return available[math.random(1, #available)]
+end
+
+--[[
+	_queueSpawnGroup: Queue a group of enemies for spawning in formation.
+	Fires portal warning to clients immediately; enemies appear after delay.
+
+	@param groupSize number -- enemies in this group
+	@param directions { string } -- active spawn directions
+]]
+local function _queueSpawnGroup(groupSize: number, directions: { string })
+	local spawnPos = _getSpawnPosition(directions)
+	local movementDir = (BASE_TARGET - spawnPos).Unit
+	local formation = _pickFormationType()
+	local offsets = _getFormationOffsets(formation, groupSize, movementDir)
+
+	local spawnDelay = 2.0 + math.random() * 1.0 -- 2-3 seconds warning
+
+	for i, offset in offsets do
+		-- Determine enemy type based on wave composition
+		local enemyType: string
+		if currentWaveNumber >= 4 then
+			local hunterRatio = math.min(0.5, 0.2 + (currentWaveNumber - 4) * 0.03)
+			if math.random() < hunterRatio then
+				enemyType = "Hunter"
+			else
+				enemyType = "Scout"
+			end
+		else
+			enemyType = "Scout"
+		end
+
+		local finalPos = spawnPos + offset
+
+		table.insert(spawnQueue, {
+			enemyType = enemyType,
+			position = finalPos,
+			spawnDelay = spawnDelay,
+		})
+	end
+end
+
+--[[
+	_spawnEnemy: Create a new enemy data entry and notify clients.
+
+	@param enemyType string -- "Scout" or "Hunter"
+	@param position Vector3 -- spawn position
+	@param spawnDelay number -- seconds before enemy appears (for portal effect)
+]]
+local function _spawnEnemy(enemyType: string, position: Vector3, spawnDelay: number)
+	local template = GameConfig.ENEMIES[enemyType]
+	if not template then
+		warn("[EnemyService] Unknown enemy type: " .. enemyType)
+		return
+	end
+
+	local id = nextEnemyId
+	nextEnemyId += 1
+
+	local enemy: EnemyData = {
+		id = id,
+		enemyType = enemyType :: "Scout" | "Hunter",
+		position = position,
+		velocity = Vector3.zero,
+		hp = math.floor(template.hp * hpMultiplier),
+		maxHp = math.floor(template.hp * hpMultiplier),
+		state = "alive",
+		spawnTime = os.clock() + spawnDelay, -- actual activation time
+		lastAttackTime = 0,
+		targetPlayerId = nil,
+		speed = template.speed * speedMultiplier,
+		damage = template.damage,
+		collisionDamage = template.collisionDamage,
+	}
+
+	table.insert(enemies, enemy)
+	spawnedCount += 1
+
+	-- Notify clients (include spawn delay so client shows portal first)
+	if RemoteService then
+		RemoteService:FireAllClients("EnemySpawned", id, enemyType, position, spawnDelay)
+	end
+
+	-- Check if all enemies for this wave have been spawned
+	if spawnedCount >= totalWaveEnemies then
+		isSpawning = false
+		if WaveService and WaveService.NotifyAllEnemiesSpawned then
+			WaveService:NotifyAllEnemiesSpawned()
+		end
+	end
+end
+
+----------------------------------------------------------------------
+-- Movement & Behavior Tick
+----------------------------------------------------------------------
+
+--[[
+	_getNearestPlayer: Find the nearest alive player character to a position.
+
+	@param position Vector3 -- reference position
+	@param maxRange number -- maximum search range in studs
+	@return (Player?, Vector3?, number) -- player, position, distance (or nil)
+]]
+local function _getNearestPlayer(position: Vector3, maxRange: number): (Player?, Vector3?, number)
+	local nearestPlayer: Player? = nil
+	local nearestPos: Vector3? = nil
+	local nearestDist: number = maxRange
+
+	for _, player in Players:GetPlayers() do
+		local character = player.Character
+		if character then
+			local rootPart = character:FindFirstChild("HumanoidRootPart") :: BasePart?
+			local humanoid = character:FindFirstChildOfClass("Humanoid")
+			if rootPart and humanoid and humanoid.Health > 0 then
+				local dist = (rootPart.Position - position).Magnitude
+				if dist < nearestDist then
+					nearestDist = dist
+					nearestPlayer = player
+					nearestPos = rootPart.Position
+				end
+			end
+		end
+	end
+
+	return nearestPlayer, nearestPos, nearestDist
+end
+
+--[[
+	_tickScout: Update Scout enemy movement -- fly toward base with lateral drift.
+
+	@param enemy EnemyData
+	@param dt number -- delta time
+]]
+local function _tickScout(enemy: EnemyData, dt: number)
+	local baseDir = (BASE_TARGET - enemy.position)
+	if baseDir.Magnitude < 0.1 then
+		return
+	end
+	baseDir = baseDir.Unit
+
+	-- Lateral drift using sinusoidal oscillation
+	local config = GameConfig.ENEMIES.Scout
+	local driftFreq = config.driftFrequency
+	local driftAmp = config.driftAmplitude
+
+	-- Calculate perpendicular direction for drift
+	local perp = baseDir:Cross(Vector3.yAxis)
+	if perp.Magnitude < 0.01 then
+		perp = Vector3.xAxis
+	else
+		perp = perp.Unit
+	end
+
+	-- Apply sinusoidal drift offset per enemy (use id for phase offset)
+	local driftOffset = math.sin(os.clock() * driftFreq * 2 * math.pi + enemy.id * 1.7) * driftAmp
+	local driftVector = perp * driftOffset * dt
+
+	-- Move toward base
+	local moveVector = baseDir * enemy.speed * dt
+	enemy.position = enemy.position + moveVector + driftVector
+end
+
+--[[
+	_tickHunter: Update Hunter enemy movement and projectile firing.
+
+	@param enemy EnemyData
+	@param dt number -- delta time
+]]
+local function _tickHunter(enemy: EnemyData, dt: number)
+	-- Move toward base (same as scout but with less drift)
+	local baseDir = (BASE_TARGET - enemy.position)
+	if baseDir.Magnitude < 0.1 then
+		return
+	end
+	baseDir = baseDir.Unit
+
+	local config = GameConfig.ENEMIES.Hunter
+
+	-- Smaller lateral drift for hunters (half of scout)
+	local driftAmp = 1.5
+	local driftFreq = 0.3
+	local perp = baseDir:Cross(Vector3.yAxis)
+	if perp.Magnitude < 0.01 then
+		perp = Vector3.xAxis
+	else
+		perp = perp.Unit
+	end
+
+	local driftOffset = math.sin(os.clock() * driftFreq * 2 * math.pi + enemy.id * 2.3) * driftAmp
+	local driftVector = perp * driftOffset * dt
+
+	local moveVector = baseDir * enemy.speed * dt
+	enemy.position = enemy.position + moveVector + driftVector
+
+	-- Projectile firing logic
+	local now = os.clock()
+	if (now - enemy.lastAttackTime) >= config.fireInterval then
+		-- Find nearest player within fire range
+		local targetPlayer, targetPos, targetDist = _getNearestPlayer(enemy.position, config.fireRange)
+		if targetPlayer and targetPos then
+			enemy.lastAttackTime = now
+			enemy.targetPlayerId = targetPlayer.UserId
+
+			-- Server-side instant raycast for hit detection
+			local direction = (targetPos - enemy.position).Unit
+			local raycastParams = RaycastParams.new()
+			raycastParams.FilterType = Enum.RaycastFilterType.Include
+			-- Include player characters
+			local filterList: { Instance } = {}
+			for _, player in Players:GetPlayers() do
+				if player.Character then
+					table.insert(filterList, player.Character)
+				end
+			end
+			raycastParams.FilterDescendantsInstances = filterList
+
+			local result = workspace:Raycast(enemy.position, direction * config.fireRange, raycastParams)
+			if result and result.Instance then
+				local hitCharacter = result.Instance:FindFirstAncestorOfClass("Model")
+				if hitCharacter then
+					local hitPlayer = Players:GetPlayerFromCharacter(hitCharacter)
+					if hitPlayer and CombatService and CombatService.DamagePlayer then
+						CombatService:DamagePlayer(hitPlayer, config.projectileDamage, "Hunter")
+					end
+				end
+			end
+
+			-- Fire visual projectile event to clients
+			if RemoteService then
+				RemoteService:FireAllClients("HunterProjectile", enemy.id, enemy.position, targetPos)
+			end
+		end
+	end
+end
+
+----------------------------------------------------------------------
+-- Damage Handling
+----------------------------------------------------------------------
+
+--[[
+	DamageEnemy: Apply damage to an enemy. Called by CombatService when
+	a player hits an enemy.
+
+	@param enemyId number -- target enemy id
+	@param damage number -- damage amount
+	@param sourcePosition Vector3? -- position of damage source for knockback direction
+	@return boolean -- true if the enemy was killed
+]]
+function EnemyService:DamageEnemy(enemyId: number, damage: number, sourcePosition: Vector3?): boolean
+	-- Find the enemy
+	for _, enemy in enemies do
+		if enemy.id == enemyId and enemy.state == "alive" then
+			enemy.hp -= damage
+
+			-- Apply knockback from damage source (1.5 studs)
+			if sourcePosition then
+				local knockbackDir = (enemy.position - sourcePosition)
+				if knockbackDir.Magnitude > 0.01 then
+					knockbackDir = knockbackDir.Unit
+					enemy.position = enemy.position + knockbackDir * 1.5
+				end
+			end
+
+			-- Notify clients of hit for HP bar + flash feedback
+			if RemoteService then
+				RemoteService:FireAllClients("EnemyHit", enemyId, enemy.hp, enemy.maxHp)
+			end
+
+			if enemy.hp <= 0 then
+				-- Enemy killed
+				enemy.hp = 0
+				enemy.state = "dead"
+
+				-- Notify clients
+				if RemoteService then
+					RemoteService:FireAllClients("EnemyDied", enemyId)
+				end
+
+				-- Notify WaveService
+				if WaveService and WaveService.NotifyEnemyDied then
+					WaveService:NotifyEnemyDied()
+				end
+
+				return true
+			end
+
+			return false
+		end
+	end
+
+	return false
+end
+
+----------------------------------------------------------------------
+-- Buffer-Packed Position Sync
+----------------------------------------------------------------------
+
+--[[
+	_packPositions: Pack all alive enemy positions into a binary buffer.
+	8 bytes per enemy: uint16 id + 3x int16 position (scaled by POSITION_SCALE).
+	Clamps positions to prevent int16 overflow.
+
+	@return buffer -- packed position data
+]]
+local function _packPositions(): buffer
+	-- Count alive enemies first
+	local aliveCount = 0
+	for _, enemy in enemies do
+		if enemy.state == "alive" and os.clock() >= enemy.spawnTime then
+			aliveCount += 1
+		end
+	end
+
+	local buf = buffer.create(aliveCount * BYTES_PER_ENEMY)
+	local offset = 0
+
+	for _, enemy in enemies do
+		if enemy.state == "alive" and os.clock() >= enemy.spawnTime then
+			-- Clamp positions before int16 write (Pitfall 8)
+			local sx = math.clamp(math.floor(enemy.position.X * POSITION_SCALE), -32000, 32000)
+			local sy = math.clamp(math.floor(enemy.position.Y * POSITION_SCALE), -32000, 32000)
+			local sz = math.clamp(math.floor(enemy.position.Z * POSITION_SCALE), -32000, 32000)
+
+			buffer.writeu16(buf, offset, enemy.id)
+			buffer.writei16(buf, offset + 2, sx)
+			buffer.writei16(buf, offset + 4, sy)
+			buffer.writei16(buf, offset + 6, sz)
+			offset += BYTES_PER_ENEMY
+		end
+	end
+
+	return buf
+end
+
+----------------------------------------------------------------------
+-- Lifecycle
+----------------------------------------------------------------------
+
+--[[
+	OnInit: Synchronous initialization during bootstrap.
+	No yielding allowed. Sets up internal state.
+]]
+function EnemyService:OnInit()
+	enemies = {}
+	nextEnemyId = 1
+	currentWaveNumber = 0
+	totalWaveEnemies = 0
+	spawnedCount = 0
+	spawnQueue = {}
+	spawnTimer = 0
+	spawnInterval = 2.0
+	hpMultiplier = 1.0
+	speedMultiplier = 1.0
+	isSpawning = false
+	syncAccumulator = 0
+end
+
+--[[
+	OnStart: Async startup after all services initialized.
+	Resolves service references, connects Heartbeat for movement tick + sync.
+]]
+function EnemyService:OnStart()
+	-- Resolve service references
+	local ServerServices = script.Parent
+	local ok
+
+	ok, RemoteService = pcall(function()
+		return require(ServerServices:FindFirstChild("RemoteService"))
+	end)
+	if not ok then
+		warn("[EnemyService] RemoteService not found -- networking disabled")
+		RemoteService = nil
+	end
+
+	ok, WaveService = pcall(function()
+		return require(ServerServices:FindFirstChild("WaveService"))
+	end)
+	if not ok then
+		warn("[EnemyService] WaveService not found")
+		WaveService = nil
+	end
+
+	ok, CombatService = pcall(function()
+		return require(ServerServices:FindFirstChild("CombatService"))
+	end)
+	if not ok then
+		CombatService = nil
+	end
+
+	-- Main Heartbeat loop: movement tick, collision, spawn queue, position sync
+	RunService.Heartbeat:Connect(function(dt: number)
+		local now = os.clock()
+
+		------------------------------------------------------------
+		-- Process spawn queue (staggered spawning with interval)
+		------------------------------------------------------------
+		if isSpawning and #spawnQueue > 0 then
+			spawnTimer += dt
+			if spawnTimer >= spawnInterval then
+				spawnTimer = 0
+
+				-- Spawn a group (2-4 enemies)
+				local groupSize = math.min(math.random(2, 4), #spawnQueue)
+				for _ = 1, groupSize do
+					local entry = table.remove(spawnQueue, 1)
+					if entry then
+						_spawnEnemy(entry.enemyType, entry.position, entry.spawnDelay)
+					end
+				end
+
+				-- If spawn queue empty but haven't spawned all, queue more
+				if #spawnQueue == 0 and spawnedCount < totalWaveEnemies then
+					local remaining = totalWaveEnemies - spawnedCount
+					local nextGroupSize = math.min(math.random(2, 4), remaining)
+					if WaveService and WaveService.GetActiveSpawnDirections then
+						local directions = WaveService:GetActiveSpawnDirections(currentWaveNumber)
+						_queueSpawnGroup(nextGroupSize, directions)
+					end
+				end
+			end
+		end
+
+		------------------------------------------------------------
+		-- Movement tick + collision detection
+		------------------------------------------------------------
+		for _, enemy in enemies do
+			if enemy.state ~= "alive" then
+				continue
+			end
+
+			-- Skip enemies still in portal phase (not yet activated)
+			if now < enemy.spawnTime then
+				continue
+			end
+
+			-- Movement based on type
+			if enemy.enemyType == "Scout" then
+				_tickScout(enemy, dt)
+			elseif enemy.enemyType == "Hunter" then
+				_tickHunter(enemy, dt)
+			end
+
+			-- Check collision with base
+			local baseDist = (enemy.position - BASE_TARGET).Magnitude
+			if baseDist < 8 then
+				-- Enemy reached the base
+				if CombatService and CombatService.DamageBase then
+					CombatService:DamageBase(enemy.damage * hpMultiplier)
+				end
+
+				enemy.state = "dead"
+
+				if RemoteService then
+					RemoteService:FireAllClients("EnemyDied", enemy.id)
+				end
+
+				if WaveService and WaveService.NotifyEnemyDied then
+					WaveService:NotifyEnemyDied()
+				end
+
+				continue
+			end
+
+			-- Check collision with players (5 stud radius)
+			for _, player in Players:GetPlayers() do
+				local character = player.Character
+				if character then
+					local rootPart = character:FindFirstChild("HumanoidRootPart") :: BasePart?
+					local humanoid = character:FindFirstChildOfClass("Humanoid")
+					if rootPart and humanoid and humanoid.Health > 0 then
+						local dist = (enemy.position - rootPart.Position).Magnitude
+						if dist < 5 then
+							-- Damage player on collision
+							if CombatService and CombatService.DamagePlayer then
+								CombatService:DamagePlayer(player, enemy.collisionDamage, "EnemyCollision")
+							end
+
+							-- Push enemy back 3 studs
+							local pushDir = (enemy.position - rootPart.Position)
+							if pushDir.Magnitude > 0.01 then
+								pushDir = pushDir.Unit
+								enemy.position = enemy.position + pushDir * 3
+							end
+						end
+					end
+				end
+			end
+		end
+
+		------------------------------------------------------------
+		-- Dead enemy sweep (iterate backward, Pitfall 3)
+		------------------------------------------------------------
+		for i = #enemies, 1, -1 do
+			if enemies[i].state == "dead" then
+				table.remove(enemies, i)
+			end
+		end
+
+		------------------------------------------------------------
+		-- Buffer-packed position sync at 10Hz
+		------------------------------------------------------------
+		syncAccumulator += dt
+		if syncAccumulator >= syncInterval then
+			syncAccumulator = 0
+
+			-- Only send if there are alive enemies
+			local hasAlive = false
+			for _, enemy in enemies do
+				if enemy.state == "alive" and now >= enemy.spawnTime then
+					hasAlive = true
+					break
+				end
+			end
+
+			if hasAlive and RemoteService then
+				local buf = _packPositions()
+				local bufLen = buffer.len(buf)
+
+				-- Warn if approaching UnreliableRemoteEvent limit (Pitfall 1)
+				if bufLen > 900 then
+					warn("[EnemyService] Position buffer size " .. bufLen .. " bytes -- approaching 1000-byte limit")
+				end
+
+				-- Fire via UnreliableRemoteEvent for position data
+				-- Use the RemoteEvent directly since RemoteService:FireAllClients uses
+				-- Net:RemoteEvent which creates reliable events. For unreliable, access directly.
+				local ure = ReplicatedStorage:FindFirstChild("EnemyPositions")
+				if ure and ure:IsA("UnreliableRemoteEvent") then
+					ure:FireAllClients(buf)
+				elseif RemoteService then
+					-- Fallback to reliable event if unreliable not available
+					RemoteService:FireAllClients("EnemyPositions", buf)
+				end
+			end
+		end
+	end)
+end
+
+----------------------------------------------------------------------
+-- Public API
+----------------------------------------------------------------------
+
+--[[
+	SpawnWave: Begin spawning enemies for a wave. Called by WaveService
+	when the Active state is entered.
+
+	@param waveNumber number -- current wave number
+]]
+function EnemyService:SpawnWave(waveNumber: number)
+	currentWaveNumber = waveNumber
+	spawnedCount = 0
+	spawnTimer = 0
+	isSpawning = true
+
+	-- Get wave parameters from WaveService (or calculate locally)
+	if WaveService and WaveService.GetWaveParameters then
+		local params = WaveService:GetWaveParameters(waveNumber)
+		totalWaveEnemies = params.enemyCount
+		hpMultiplier = params.hpMultiplier
+		speedMultiplier = params.speedMultiplier
+		spawnInterval = params.spawnInterval
+	else
+		-- Fallback calculation
+		totalWaveEnemies = GameConfig.WAVE.INITIAL_ENEMY_COUNT + (waveNumber - 1) * GameConfig.WAVE.ENEMY_COUNT_INCREMENT
+		hpMultiplier = GameConfig.WAVE.ENEMY_HP_SCALING ^ (waveNumber - 1)
+		speedMultiplier = GameConfig.WAVE.ENEMY_SPEED_SCALING ^ (waveNumber - 1)
+		spawnInterval = math.max(
+			GameConfig.WAVE.SPAWN_INTERVAL_MIN,
+			GameConfig.WAVE.SPAWN_INTERVAL_BASE - (waveNumber - 1) * 0.1
+		)
+	end
+
+	-- Get active spawn directions
+	local directions: { string } = { "FRONT" }
+	if WaveService and WaveService.GetActiveSpawnDirections then
+		directions = WaveService:GetActiveSpawnDirections(waveNumber)
+	end
+
+	-- Queue initial spawn group
+	local initialGroupSize = math.min(math.random(2, 4), totalWaveEnemies)
+	_queueSpawnGroup(initialGroupSize, directions)
+end
+
+--[[
+	GetAliveCount: Returns the number of currently alive enemies.
+
+	@return number
+]]
+function EnemyService:GetAliveCount(): number
+	local count = 0
+	for _, enemy in enemies do
+		if enemy.state == "alive" then
+			count += 1
+		end
+	end
+	return count
+end
+
+--[[
+	AreAllSpawned: Returns whether all enemies for the current wave have been spawned.
+
+	@return boolean
+]]
+function EnemyService:AreAllSpawned(): boolean
+	return not isSpawning and spawnedCount >= totalWaveEnemies
+end
+
+--[[
+	GetSnapshot: Returns a simplified table of all alive enemies for late-joining
+	players. Called by WaveService on PlayerAdded.
+
+	@return { { id: number, enemyType: string, position: Vector3 } }
+]]
+function EnemyService:GetSnapshot(): { { id: number, enemyType: string, position: Vector3 } }
+	local snapshot: { { id: number, enemyType: string, position: Vector3 } } = {}
+	for _, enemy in enemies do
+		if enemy.state == "alive" then
+			table.insert(snapshot, {
+				id = enemy.id,
+				enemyType = enemy.enemyType,
+				position = enemy.position,
+			})
+		end
+	end
+	return snapshot
+end
+
+--[[
+	ClearAllEnemies: Remove all enemies and notify clients.
+	Called by WaveService on GameOver.
+]]
+function EnemyService:ClearAllEnemies()
+	for _, enemy in enemies do
+		if enemy.state == "alive" then
+			enemy.state = "dead"
+			if RemoteService then
+				RemoteService:FireAllClients("EnemyDied", enemy.id)
+			end
+		end
+	end
+
+	enemies = {}
+	isSpawning = false
+	spawnQueue = {}
+	spawnedCount = 0
+end
+
+--[[
+	GetEnemyPosition: Returns the position of an enemy by id.
+	Used by CombatService for turret targeting.
+
+	@param enemyId number
+	@return Vector3?
+]]
+function EnemyService:GetEnemyPosition(enemyId: number): Vector3?
+	for _, enemy in enemies do
+		if enemy.id == enemyId and enemy.state == "alive" then
+			return enemy.position
+		end
+	end
+	return nil
+end
+
+--[[
+	GetAllAliveEnemies: Returns a list of all alive enemy ids and positions.
+	Used by CombatService for turret targeting.
+
+	@return { { id: number, position: Vector3 } }
+]]
+function EnemyService:GetAllAliveEnemies(): { { id: number, position: Vector3 } }
+	local result: { { id: number, position: Vector3 } } = {}
+	for _, enemy in enemies do
+		if enemy.state == "alive" and os.clock() >= enemy.spawnTime then
+			table.insert(result, {
+				id = enemy.id,
+				position = enemy.position,
+			})
+		end
+	end
+	return result
+end
+
+return EnemyService

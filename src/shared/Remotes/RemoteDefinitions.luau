@@ -118,6 +118,38 @@ Remotes.EnemySnapshot = {
 	cooldown = nil,
 }
 
+Remotes.EnemyHit = {
+	name = "EnemyHit",
+	type = "Event",
+	direction = "ServerToClient",
+	validate = nil,
+	cooldown = nil,
+}
+
+Remotes.HunterProjectile = {
+	name = "HunterProjectile",
+	type = "Event",
+	direction = "ServerToClient",
+	validate = nil,
+	cooldown = nil,
+}
+
+Remotes.LaserFired = {
+	name = "LaserFired",
+	type = "Event",
+	direction = "ServerToClient",
+	validate = nil,
+	cooldown = nil,
+}
+
+Remotes.TurretFired = {
+	name = "TurretFired",
+	type = "Event",
+	direction = "ServerToClient",
+	validate = nil,
+	cooldown = nil,
+}
+
 ----------------------------------------------------------------------
 -- Future Phase Placeholders (uncomment when implementing)
 ----------------------------------------------------------------------
