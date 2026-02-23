@@ -5,14 +5,14 @@
 See: .planning/PROJECT.md (updated 2026-02-19)
 
 **Core value:** Players experience satisfying wave-based co-op combat -- shooting aliens together on a space station must feel fun, responsive, and rewarding from the very first wave.
-**Current focus:** Phase 2: Space Station Environment
+**Current focus:** Phase 3: Core Combat Loop
 
 ## Current Position
 
-Phase: 2 of 10 (Space Station Environment)
-Plan: 2 of 2 in current phase
-Status: Phase complete
-Last activity: 2026-02-22 -- Completed 02-01 (Station Environment)
+Phase: 3 of 10 (Core Combat Loop)
+Plan: 0 of 3 in current phase
+Status: Context gathered, ready for planning
+Last activity: 2026-02-23 -- Phase 3 context gathered
 
 Progress: [##........] 20%
 
@@ -79,6 +79,6 @@ None yet.
 
 ## Session Continuity
 
-Last session: 2026-02-22
-Stopped at: Completed 02-01-PLAN.md (Phase 2 complete)
-Resume file: None
+Last session: 2026-02-23
+Stopped at: Phase 3 context gathered
+Resume file: .planning/phases/03-core-combat-loop/03-CONTEXT.md
