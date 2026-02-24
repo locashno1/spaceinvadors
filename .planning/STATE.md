@@ -10,18 +10,18 @@ See: .planning/PROJECT.md (updated 2026-02-19)
 ## Current Position
 
 Phase: 5 of 10 (HUD & Player Interface)
-Plan: 2 of 3 in current phase
+Plan: 3 of 3 in current phase
 Status: Executing phase
-Last activity: 2026-02-24 -- Completed 05-02-PLAN.md
+Last activity: 2026-02-24 -- Completed 05-01-PLAN.md
 
-Progress: [#####.....] 48%
+Progress: [######....] 56%
 
 ## Performance Metrics
 
 **Velocity:**
-- Total plans completed: 11
+- Total plans completed: 12
 - Average duration: 5 min
-- Total execution time: 0.9 hours
+- Total execution time: 1.0 hours
 
 **By Phase:**
 
@@ -31,11 +31,11 @@ Progress: [#####.....] 48%
 | 02-space-station-environment | 2 | 8 min | 4 min |
 | 03-core-combat-loop | 3 | 16 min | 5 min |
 | 04-weapons-shooting | 2 | 15 min | 8 min |
-| 05-hud-player-interface | 1 | 3 min | 3 min |
+| 05-hud-player-interface | 2 | 10 min | 5 min |
 
 **Recent Trend:**
-- Last 5 plans: 03-03 (6 min), 04-01 (8 min), 04-02 (7 min), 05-02 (3 min)
-- Trend: Camera-only plan faster at 3 min; complex plans still 6-8 min
+- Last 5 plans: 04-01 (8 min), 04-02 (7 min), 05-02 (3 min), 05-01 (7 min)
+- Trend: Consistent 5-8 min for complex plans; simple plans faster
 
 *Updated after each plan completion*
 
@@ -99,6 +99,11 @@ Recent decisions affecting current work:
 - 05-02: Spectate activates 5.5s after Humanoid.Died to follow CombatController 5s death camera cleanly
 - 05-02: No CombatController modification needed for spectate -- both controllers converge to same camera state on respawn
 - 05-02: Spectate GUI at DisplayOrder 50 (between HUD and death overlay layers)
+- 05-01: KillFeedEntry fires from each hit handler individually for accurate per-kill weapon/enemy data
+- 05-01: Session stats (_sessionStats) keyed by UserId, not persisted -- reset each game session
+- 05-01: BaseDamageEntry fired from CombatService.DamageBase with optional enemyType parameter (backward compatible)
+- 05-01: Scroll wheel weapon cycling removed; reserved for camera zoom (built-in Roblox behavior)
+- 05-01: Dollars in session stats initialized to 0, populated when Phase 7 economy is implemented
 
 ### Pending Todos
 
@@ -111,5 +116,5 @@ None yet.
 ## Session Continuity
 
 Last session: 2026-02-24
-Stopped at: Completed 05-02-PLAN.md
-Resume file: .planning/phases/05-hud-player-interface/05-02-SUMMARY.md
+Stopped at: Completed 05-01-PLAN.md
+Resume file: .planning/phases/05-hud-player-interface/05-01-SUMMARY.md

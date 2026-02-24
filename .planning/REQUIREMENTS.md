@@ -88,8 +88,8 @@ Requirements for initial release. Each maps to roadmap phases.
 - [ ] **HUD-04**: Star counter displayed next to Dollar counter
 - [ ] **HUD-05**: Active weapon + ammo/cooldown displayed bottom-center
 - [ ] **HUD-06**: Wave info displayed: "WAVE 12 / ENEMIES: 23 REMAINING" under base HP
-- [ ] **HUD-07**: Killfeed on right side showing who destroyed which enemy
-- [ ] **HUD-08**: Scoreboard on Tab key showing kills, dollars, and wave per player
+- [x] **HUD-07**: Killfeed on right side showing who destroyed which enemy
+- [x] **HUD-08**: Scoreboard on Tab key showing kills, dollars, and wave per player
 - [ ] **HUD-09**: Wave countdown between waves: "WAVE 7 STARTS IN 15..."
 - [ ] **HUD-10**: Mobile-compatible UI with touch-friendly buttons (min 44px), responsive layouts
 - [x] **HUD-11**: Switchable First-Person / Third-Person camera
@@ -202,8 +202,8 @@ Which phases cover which requirements. Updated during roadmap creation.
 | HUD-04 | Phase 5 | Pending |
 | HUD-05 | Phase 5 | Pending |
 | HUD-06 | Phase 5 | Pending |
-| HUD-07 | Phase 5 | Pending |
-| HUD-08 | Phase 5 | Pending |
+| HUD-07 | Phase 5 | Complete |
+| HUD-08 | Phase 5 | Complete |
 | HUD-09 | Phase 5 | Pending |
 | HUD-10 | Phase 5 | Pending |
 | HUD-11 | Phase 5 | Complete |
