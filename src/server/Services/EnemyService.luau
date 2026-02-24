@@ -662,7 +662,7 @@ function EnemyService:OnStart()
 			if baseDist < 8 then
 				-- Enemy reached the base
 				if CombatService and CombatService.DamageBase then
-					CombatService:DamageBase(enemy.damage * hpMultiplier)
+					CombatService:DamageBase(enemy.damage * hpMultiplier, enemy.enemyType)
 				end
 
 				enemy.state = "dead"

@@ -326,7 +326,7 @@ end
 
 	@param damage number -- Amount of damage to apply
 ]]
-function CombatService:DamageBase(damage: number)
+function CombatService:DamageBase(damage: number, enemyType: string?)
 	self._baseHP = math.max(0, self._baseHP - damage)
 
 	-- Fire signal for other services
@@ -335,6 +335,11 @@ function CombatService:DamageBase(damage: number)
 	-- Notify all clients of base HP change
 	if RemoteService then
 		RemoteService:FireAllClients("BaseHPUpdate", self._baseHP)
+	end
+
+	-- Phase 5: Broadcast base damage event for killfeed display
+	if RemoteService then
+		RemoteService:FireAllClients("BaseDamageEntry", enemyType or "Unknown", damage)
 	end
 
 	-- Check game over: base destroyed

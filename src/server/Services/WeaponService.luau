@@ -62,6 +62,9 @@ WeaponService._playerStates = {} :: { [number]: PlayerWeaponState }
 -- Player lifecycle connections for cleanup
 WeaponService._playerConnections = {} :: { [number]: { any } }
 
+-- Per-session stats for scoreboard (reset each game, not persisted)
+WeaponService._sessionStats = {} :: { [number]: { kills: number, damage: number, dollars: number } }
+
 ----------------------------------------------------------------------
 -- Lifecycle
 ----------------------------------------------------------------------
@@ -73,6 +76,7 @@ WeaponService._playerConnections = {} :: { [number]: { any } }
 function WeaponService:OnInit()
 	WeaponService._playerStates = {}
 	WeaponService._playerConnections = {}
+	WeaponService._sessionStats = {}
 end
 
 --[[
@@ -142,18 +146,21 @@ function WeaponService:OnStart()
 	-- Connect player lifecycle events
 	Players.PlayerAdded:Connect(function(player: Player)
 		self:_initPlayerState(player)
+		self._sessionStats[player.UserId] = { kills = 0, damage = 0, dollars = 0 }
 	end)
 
 	-- Handle existing players (late-start safety)
 	for _, player in Players:GetPlayers() do
 		task.spawn(function()
 			self:_initPlayerState(player)
+			self._sessionStats[player.UserId] = { kills = 0, damage = 0, dollars = 0 }
 		end)
 	end
 
 	-- Clean up on player leave
 	Players.PlayerRemoving:Connect(function(player: Player)
 		self:_cleanupPlayer(player)
+		self._sessionStats[player.UserId] = nil
 	end)
 
 	-- Register remote handlers via RemoteService
@@ -173,6 +180,21 @@ function WeaponService:OnStart()
 
 		RemoteService:RegisterHandler("UpdateLoadout", function(player: Player, newLoadout: { any })
 			self:HandleUpdateLoadout(player, newLoadout)
+		end)
+
+		-- Phase 5: Scoreboard data request handler
+		RemoteService:RegisterHandler("RequestScoreboard", function(player: Player)
+			local scoreboardEntries = {}
+			for _, p in Players:GetPlayers() do
+				local stats = self._sessionStats[p.UserId]
+				table.insert(scoreboardEntries, {
+					playerName = p.Name,
+					kills = if stats then stats.kills else 0,
+					dollars = if stats then stats.dollars else 0,
+					damage = if stats then stats.damage else 0,
+				})
+			end
+			RemoteService:FireClient("ScoreboardData", player, scoreboardEntries)
 		end)
 	end
 end
@@ -467,7 +489,25 @@ function WeaponService:_handleSingleTarget(player: Player, origin: Vector3, aimD
 	end
 
 	if nearestEnemyId and nearestHitPos then
-		EnemyService:DamageEnemy(nearestEnemyId, stats.damage, origin)
+		local killed = EnemyService:DamageEnemy(nearestEnemyId, stats.damage, origin)
+
+		-- Phase 5: Track damage and kill credit
+		local playerStats = self._sessionStats[player.UserId]
+		if playerStats then
+			playerStats.damage += stats.damage
+		end
+		if killed then
+			if playerStats then
+				playerStats.kills += 1
+			end
+			local enemyData = EnemyService:GetEnemyById(nearestEnemyId)
+			local enemyType = if enemyData then enemyData.enemyType else "Unknown"
+			local weaponDisplayName = stats.displayName or self:GetEquippedWeaponId(player) or "Unknown"
+			if RemoteService then
+				RemoteService:FireAllClients("KillFeedEntry", player.Name, weaponDisplayName, enemyType, false)
+			end
+		end
+
 		hitPoint = nearestHitPos
 	end
 
@@ -515,10 +555,28 @@ function WeaponService:_handlePenetration(player: Player, origin: Vector3, aimDi
 	local maxPen = stats.maxPenetration or 3
 	local decayTable = stats.penetrationDecay or { 1.0, 0.7, 0.4 }
 
+	local playerStats = self._sessionStats[player.UserId]
+	local weaponDisplayName = stats.displayName or self:GetEquippedWeaponId(player) or "Unknown"
+
 	for i = 1, math.min(maxPen, #hits) do
 		local dmgMultiplier = decayTable[i] or decayTable[#decayTable]
 		local damage = math.floor(stats.damage * dmgMultiplier)
-		EnemyService:DamageEnemy(hits[i].id, damage, origin)
+		local killed = EnemyService:DamageEnemy(hits[i].id, damage, origin)
+
+		-- Phase 5: Track damage and kill credit
+		if playerStats then
+			playerStats.damage += damage
+		end
+		if killed then
+			if playerStats then
+				playerStats.kills += 1
+			end
+			local enemyData = EnemyService:GetEnemyById(hits[i].id)
+			local enemyType = if enemyData then enemyData.enemyType else "Unknown"
+			if RemoteService then
+				RemoteService:FireAllClients("KillFeedEntry", player.Name, weaponDisplayName, enemyType, false)
+			end
+		end
 
 		-- Update hit point to furthest hit for beam visual
 		hitPoint = hits[i].pos
@@ -566,9 +624,26 @@ function WeaponService:_handleAoE(player: Player, origin: Vector3, aimDir: Vecto
 		end
 	end
 
+	-- Phase 5: Session stats and weapon display name for kill tracking
+	local playerStats = self._sessionStats[player.UserId]
+	local weaponDisplayName = stats.displayName or self:GetEquippedWeaponId(player) or "Unknown"
+
 	-- Apply direct hit damage
 	if directHitId then
-		EnemyService:DamageEnemy(directHitId, stats.damage, origin)
+		local killed = EnemyService:DamageEnemy(directHitId, stats.damage, origin)
+		if playerStats then
+			playerStats.damage += stats.damage
+		end
+		if killed then
+			if playerStats then
+				playerStats.kills += 1
+			end
+			local enemyData = EnemyService:GetEnemyById(directHitId)
+			local enemyType = if enemyData then enemyData.enemyType else "Unknown"
+			if RemoteService then
+				RemoteService:FireAllClients("KillFeedEntry", player.Name, weaponDisplayName, enemyType, false)
+			end
+		end
 	end
 
 	-- AoE: damage all enemies within explosion radius (except direct hit -- Pitfall 6)
@@ -582,7 +657,20 @@ function WeaponService:_handleAoE(player: Player, origin: Vector3, aimDir: Vecto
 				-- Distance-based falloff: full at center, aoeFalloff at edge
 				local falloff = 1 - (dist / aoeRadius) * (1 - aoeFalloff)
 				local aoeDamage = math.floor(stats.damage * falloff)
-				EnemyService:DamageEnemy(enemy.id, aoeDamage)
+				local killed = EnemyService:DamageEnemy(enemy.id, aoeDamage)
+				if playerStats then
+					playerStats.damage += aoeDamage
+				end
+				if killed then
+					if playerStats then
+						playerStats.kills += 1
+					end
+					local enemyData = EnemyService:GetEnemyById(enemy.id)
+					local enemyType = if enemyData then enemyData.enemyType else "Unknown"
+					if RemoteService then
+						RemoteService:FireAllClients("KillFeedEntry", player.Name, weaponDisplayName, enemyType, false)
+					end
+				end
 			end
 		end
 	end
@@ -629,12 +717,29 @@ function WeaponService:_handleEMP(player: Player, origin: Vector3, aimDir: Vecto
 	-- Apply EMP pulse: damage + shield disable to all enemies within empRadius
 	local empRadius = stats.empRadius or 8
 	local empDuration = stats.empDuration or 4.0
+	local playerStats = self._sessionStats[player.UserId]
+	local weaponDisplayName = stats.displayName or self:GetEquippedWeaponId(player) or "Unknown"
 
 	for _, enemy in enemies do
 		local dist = (enemy.position - impactPoint).Magnitude
 		if dist <= empRadius then
-			EnemyService:DamageEnemy(enemy.id, stats.damage)
+			local killed = EnemyService:DamageEnemy(enemy.id, stats.damage)
 			EnemyService:ApplyShieldDisable(enemy.id, empDuration)
+
+			-- Phase 5: Track damage and kill credit
+			if playerStats then
+				playerStats.damage += stats.damage
+			end
+			if killed then
+				if playerStats then
+					playerStats.kills += 1
+				end
+				local enemyData = EnemyService:GetEnemyById(enemy.id)
+				local enemyType = if enemyData then enemyData.enemyType else "Unknown"
+				if RemoteService then
+					RemoteService:FireAllClients("KillFeedEntry", player.Name, weaponDisplayName, enemyType, false)
+				end
+			end
 		end
 	end
 
@@ -683,12 +788,29 @@ function WeaponService:_handleFrost(player: Player, origin: Vector3, aimDir: Vec
 
 	if nearestEnemyId and nearestHitPos then
 		-- Apply damage
-		EnemyService:DamageEnemy(nearestEnemyId, stats.damage, origin)
+		local killed = EnemyService:DamageEnemy(nearestEnemyId, stats.damage, origin)
 
 		-- Apply stackable slow effect
 		local slowPerHit = stats.slowPerHit or 0.15
 		local maxSlow = stats.maxSlow or 0.75
 		EnemyService:ApplySlow(nearestEnemyId, slowPerHit, maxSlow)
+
+		-- Phase 5: Track damage and kill credit
+		local playerStats = self._sessionStats[player.UserId]
+		if playerStats then
+			playerStats.damage += stats.damage
+		end
+		if killed then
+			if playerStats then
+				playerStats.kills += 1
+			end
+			local enemyData = EnemyService:GetEnemyById(nearestEnemyId)
+			local enemyType = if enemyData then enemyData.enemyType else "Unknown"
+			local weaponDisplayName = stats.displayName or self:GetEquippedWeaponId(player) or "Unknown"
+			if RemoteService then
+				RemoteService:FireAllClients("KillFeedEntry", player.Name, weaponDisplayName, enemyType, false)
+			end
+		end
 
 		hitPoint = nearestHitPos
 	end
