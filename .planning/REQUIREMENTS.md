@@ -21,9 +21,9 @@ Requirements for initial release. Each maps to roadmap phases.
 - [ ] **CMBT-01**: Game progresses through 20+ waves of increasing difficulty with escalating enemy count, HP, and speed
 - [x] **CMBT-02**: Scout enemy type -- small, slow, flies directly toward base, low HP, no attack
 - [x] **CMBT-03**: Hunter enemy type -- medium, shoots laser projectiles at players, medium HP
-- [ ] **CMBT-04**: Bomber enemy type -- large, slow, drops explosive AoE charges, high HP
-- [ ] **CMBT-05**: Shield Drone enemy type -- generates protective shield around nearby aliens, must be destroyed first
-- [ ] **CMBT-06**: Sprinter enemy type -- very fast, zigzag flight pattern, low HP, hard to hit
+- [x] **CMBT-04**: Bomber enemy type -- large, slow, drops explosive AoE charges, high HP
+- [x] **CMBT-05**: Shield Drone enemy type -- generates protective shield around nearby aliens, must be destroyed first
+- [x] **CMBT-06**: Sprinter enemy type -- very fast, zigzag flight pattern, low HP, hard to hit
 - [ ] **CMBT-07**: Boss (Mothership) appears every 10 waves with multiple attack phases and weak points
 - [x] **CMBT-08**: Enemies use custom NPC system (data-driven server, batched client rendering) -- not Humanoids
 - [x] **CMBT-09**: Aliens approach from multiple directions -- front, sides, and above
@@ -31,7 +31,7 @@ Requirements for initial release. Each maps to roadmap phases.
 - [x] **CMBT-11**: Dead player respawns after 5 seconds in the spawn zone
 - [x] **CMBT-12**: Base has 1000 HP -- aliens that reach the base deal damage to it
 - [x] **CMBT-13**: Game Over when base is destroyed or all players are dead simultaneously
-- [ ] **CMBT-14**: Endless waves after Wave 20 with continuously scaling difficulty for highscore chasing
+- [x] **CMBT-14**: Endless waves after Wave 20 with continuously scaling difficulty for highscore chasing
 - [ ] **CMBT-15**: 30-second intermission between waves with countdown timer display
 - [x] **CMBT-16**: Enemy positions synced to clients via UnreliableRemoteEvent at 10Hz with compressed data
 
@@ -207,11 +207,11 @@ Which phases cover which requirements. Updated during roadmap creation.
 | HUD-09 | Phase 5 | Complete |
 | HUD-10 | Phase 5 | Complete |
 | HUD-11 | Phase 5 | Complete |
-| CMBT-04 | Phase 6 | Pending |
-| CMBT-05 | Phase 6 | Pending |
-| CMBT-06 | Phase 6 | Pending |
+| CMBT-04 | Phase 6 | Complete |
+| CMBT-05 | Phase 6 | Complete |
+| CMBT-06 | Phase 6 | Complete |
 | CMBT-07 | Phase 6 | Pending |
-| CMBT-14 | Phase 6 | Pending |
+| CMBT-14 | Phase 6 | Complete |
 | ECON-01 | Phase 7 | Pending |
 | ECON-02 | Phase 7 | Pending |
 | ECON-03 | Phase 7 | Pending |

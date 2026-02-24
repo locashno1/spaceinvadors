@@ -5,23 +5,23 @@
 See: .planning/PROJECT.md (updated 2026-02-19)
 
 **Core value:** Players experience satisfying wave-based co-op combat -- shooting aliens together on a space station must feel fun, responsive, and rewarding from the very first wave.
-**Current focus:** Phase 5: HUD & Player Interface -- COMPLETE
+**Current focus:** Phase 6: Enemy Variety & Bosses -- IN PROGRESS
 
 ## Current Position
 
-Phase: 5 of 10 (HUD & Player Interface) -- COMPLETE
-Plan: 3 of 3 in current phase (all complete)
-Status: Phase complete
-Last activity: 2026-02-24 -- Completed 05-03-PLAN.md
+Phase: 6 of 10 (Enemy Variety & Bosses)
+Plan: 1 of 2 in current phase (06-01 complete)
+Status: Executing
+Last activity: 2026-02-24 -- Completed 06-01-PLAN.md
 
-Progress: [######....] 59%
+Progress: [#######...] 64%
 
 ## Performance Metrics
 
 **Velocity:**
-- Total plans completed: 13
-- Average duration: 5 min
-- Total execution time: 1.1 hours
+- Total plans completed: 14
+- Average duration: 6 min
+- Total execution time: 1.3 hours
 
 **By Phase:**
 
@@ -32,12 +32,14 @@ Progress: [######....] 59%
 | 03-core-combat-loop | 3 | 16 min | 5 min |
 | 04-weapons-shooting | 2 | 15 min | 8 min |
 | 05-hud-player-interface | 3 | 14 min | 5 min |
+| 06-enemy-variety-bosses | 1 | 14 min | 14 min |
 
 **Recent Trend:**
-- Last 5 plans: 04-02 (7 min), 05-02 (3 min), 05-01 (7 min), 05-03 (4 min)
-- Trend: Consistent 3-8 min; Phase 5 averaging 5 min/plan
+- Last 5 plans: 05-02 (3 min), 05-01 (7 min), 05-03 (4 min), 06-01 (14 min)
+- Trend: Phase 6 plan 01 larger scope (5 file changes, 3 new enemy types + composition system)
 
 *Updated after each plan completion*
+| Phase 06 P01 | 14 min | 2 tasks | 5 files |
 
 ## Accumulated Context
 
@@ -110,6 +112,13 @@ Recent decisions affecting current work:
 - 05-03: WeaponSwitchGui (Phase 4) disabled in HUDController.OnStart to prevent duplicate weapon switch UIs
 - 05-03: Scoreboard sorted by kills descending (fixed sort, no clickable headers)
 - 05-03: Killfeed entries sorted by -os.clock()*1000 LayoutOrder so newest entries appear on top
+- 06-01: Option A model pooling (resize Parts on claim) for type-agnostic 5-silhouette support
+- 06-01: Bomber bypasses main-loop base collision; _tickBomber handles proximity detonation separately
+- 06-01: Sprinter X-position clamped to -80..80 after each tick to prevent juking through station walls
+- 06-01: Shield aura remote updates throttled to 0.5s; visual ring follows locally in RenderStepped
+- 06-01: Boss waves reduce regular enemy count by 50%; actual boss spawn deferred to Plan 02
+- 06-01: Composition roller pattern: WaveService owns weight lookup, EnemyService consumes via callback
+- 06-01: Per-tick aura clear/reapply cycle with early-exit optimization when no active ShieldDrones
 
 ### Pending Todos
 
@@ -122,5 +131,5 @@ None yet.
 ## Session Continuity
 
 Last session: 2026-02-24
-Stopped at: Completed 05-03-PLAN.md (Phase 5 complete)
-Resume file: .planning/phases/05-hud-player-interface/05-03-SUMMARY.md
+Stopped at: Completed 06-01-PLAN.md
+Resume file: .planning/phases/06-enemy-variety-bosses/06-01-SUMMARY.md
