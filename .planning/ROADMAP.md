@@ -114,11 +114,11 @@ Plans:
   1. Three new enemy types are functional: Bomber (drops AoE charges), Shield Drone (protects nearby aliens, must be killed first), Sprinter (fast zigzag, hard to hit)
   2. Mothership boss appears every 10 waves with multiple attack phases and targetable weak points -- requires coordination and strategy to defeat
   3. After Wave 20, endless waves continue with continuously scaling difficulty, enabling highscore competition
-**Plans**: TBD
+**Plans:** 2 plans
 
 Plans:
-- [ ] 06-01: TBD
-- [ ] 06-02: TBD
+- [ ] 06-01-PLAN.md -- New enemy types (Bomber, Shield Drone, Sprinter), wave composition tables, endless scaling, distinct client visuals with aura/detonation effects
+- [ ] 06-02-PLAN.md -- Mothership boss system: BossService phase state machine (3 phases, 4 weak points, minion spawning, loot), BossController visuals (entrance, attacks, defeat sequence), WeaponService/WaveService boss integration
 
 ### Phase 7: Economy & Progression
 **Goal**: Players earn Dollars and Stars through combat, spend them on weapons and upgrades at the shop, and experience a balanced progression curve that rewards play without hyperinflation
