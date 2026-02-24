@@ -4,8 +4,9 @@
 	Client-side visual rendering system for enemies in Galactic Defenders.
 
 	Pre-creates a pool of 60 enemy visual models on init. Claims models from pool
-	when enemies spawn, configures appearance by type (Scout=red, Hunter=blue),
-	and releases them back to pool on death with flash+fade effects.
+	when enemies spawn, configures appearance by type (Scout=red, Hunter=blue,
+	Bomber=orange, ShieldDrone=green, Sprinter=magenta), resizes Parts on claim
+	for distinct silhouettes, and releases them back to pool on death with flash+fade.
 
 	RenderStepped Lerp interpolation with framerate-normalized alpha provides
 	smooth 60fps rendering from 10Hz server position snapshots. All active models
@@ -14,10 +15,17 @@
 	Portal effects warn of incoming spawns. HP bars appear on hit and fade
 	after 2.5 seconds. Hit flash changes accent color briefly.
 
+	Phase 6 additions:
+	- Shield Drone: visible green aura ring around active drones
+	- Bomber: charge pulse telegraph + detonation explosion VFX
+	- Sprinter: magenta slim silhouette (dart-like)
+
 	Follows Loader lifecycle: OnInit (sync setup) then OnStart (async startup).
 
 	Requirements: CMBT-02 (Scout visual), CMBT-03 (Hunter visual),
-	              CMBT-08 (client rendering), CMBT-16 (buffer unpack)
+	              CMBT-04 (Bomber visual), CMBT-05 (Shield Drone visual),
+	              CMBT-06 (Sprinter visual), CMBT-08 (client rendering),
+	              CMBT-16 (buffer unpack)
 ]]
 
 local Players = game:GetService("Players")
@@ -40,7 +48,7 @@ local POSITION_SCALE = GameConfig.NETWORK.POSITION_SCALE
 local BYTES_PER_ENEMY = GameConfig.NETWORK.BYTES_PER_ENEMY
 local HP_BAR_FADE_TIME = 2.5 -- Seconds before HP bar fades after hit
 
--- Type-specific visual config
+-- Type-specific visual config (5 distinct colors + silhouettes)
 local TYPE_CONFIG = {
 	Scout = {
 		bodyColor = Color3.fromRGB(180, 40, 40),
@@ -57,6 +65,33 @@ local TYPE_CONFIG = {
 		bodySize = Vector3.new(5, 2.5, 7),
 		wingSize = Vector3.new(3.5, 0.6, 4.5),
 		accentSize = Vector3.new(4, 0.35, 6),
+	},
+	-- Phase 6: Orange/yellow neon, bulky "heavy bomber" silhouette
+	Bomber = {
+		bodyColor = Color3.fromRGB(160, 100, 20),
+		accentColor = Color3.fromRGB(255, 160, 0),
+		wingColor = Color3.fromRGB(140, 85, 15),
+		bodySize = Vector3.new(6, 3, 5),    -- Wider, bulkier than Scout/Hunter
+		wingSize = Vector3.new(2, 0.8, 3),  -- Stubby wings (not sleek)
+		accentSize = Vector3.new(5, 0.4, 4),
+	},
+	-- Phase 6: Green neon, compact spherical "support drone" silhouette
+	ShieldDrone = {
+		bodyColor = Color3.fromRGB(30, 120, 50),
+		accentColor = Color3.fromRGB(0, 255, 100),
+		wingColor = Color3.fromRGB(25, 100, 40),
+		bodySize = Vector3.new(3, 3, 3),      -- Compact, almost spherical
+		wingSize = Vector3.new(2, 0.4, 2),    -- Small stabilizer fins
+		accentSize = Vector3.new(2.5, 0.3, 2.5),
+	},
+	-- Phase 6: Magenta/pink neon, slim aerodynamic "fast interceptor" silhouette
+	Sprinter = {
+		bodyColor = Color3.fromRGB(150, 30, 120),
+		accentColor = Color3.fromRGB(255, 50, 200),
+		wingColor = Color3.fromRGB(130, 25, 100),
+		bodySize = Vector3.new(3, 1.5, 7),    -- Long, narrow, dart-like
+		wingSize = Vector3.new(4, 0.3, 3),    -- Swept-back wings
+		accentSize = Vector3.new(2.5, 0.25, 6),
 	},
 }
 
@@ -77,6 +112,9 @@ type ActiveModel = {
 	hpFadeThread: thread?,
 	originalAccentColor: Color3,
 	trove: any, -- Trove instance for per-enemy cleanup
+	enemyType: string, -- Phase 6: track type for effect targeting
+	auraPart: BasePart?, -- Phase 6: Shield Drone aura ring visual
+	chargePulseTween: any?, -- Phase 6: Bomber charge pulse tween reference
 }
 
 ----------------------------------------------------------------------
@@ -180,9 +218,10 @@ end
 
 --[[
 	_configureForType: Set visual appearance based on enemy type.
+	Option A: Resize Parts on claim using TYPE_CONFIG sizes (type-agnostic pool).
 
 	@param active ActiveModel
-	@param enemyType string -- "Scout" or "Hunter"
+	@param enemyType string -- "Scout", "Hunter", "Bomber", "ShieldDrone", or "Sprinter"
 ]]
 local function _configureForType(active: ActiveModel, enemyType: string)
 	local config = TYPE_CONFIG[enemyType]
@@ -190,15 +229,18 @@ local function _configureForType(active: ActiveModel, enemyType: string)
 		config = TYPE_CONFIG.Scout -- Default fallback
 	end
 
+	-- Set colors
 	active.rootPart.Color = config.bodyColor
-	active.rootPart.Size = config.bodySize
 	active.wingL.Color = config.wingColor
-	active.wingL.Size = config.wingSize
 	active.wingR.Color = config.wingColor
-	active.wingR.Size = config.wingSize
 	active.accentPart.Color = config.accentColor
-	active.accentPart.Size = config.accentSize
 	active.originalAccentColor = config.accentColor
+
+	-- Resize Parts on claim for distinct silhouettes (Option A: type-agnostic pool)
+	active.rootPart.Size = config.bodySize
+	active.wingL.Size = config.wingSize
+	active.wingR.Size = config.wingSize
+	active.accentPart.Size = config.accentSize
 
 	-- Reset transparency
 	active.rootPart.Transparency = 0
@@ -425,15 +467,133 @@ local function _playHitFlash(active: ActiveModel)
 end
 
 ----------------------------------------------------------------------
+-- Phase 6: Shield Drone Aura Visual
+----------------------------------------------------------------------
+
+--[[
+	_createAuraRing: Create a semi-transparent green disc/ring Part around a Shield Drone.
+	Attached to the model via CFrame offset. Cleaned up via Trove on drone death.
+
+	@param active ActiveModel
+	@param radius number -- aura radius in studs
+]]
+local function _createAuraRing(active: ActiveModel, radius: number)
+	if active.auraPart then return end -- Already has aura ring
+
+	local ring = Instance.new("Part")
+	ring.Name = "AuraRing"
+	ring.Anchored = true
+	ring.CanCollide = false
+	ring.Shape = Enum.PartType.Cylinder
+	ring.Size = Vector3.new(0.3, radius * 2, radius * 2) -- Flat disc (height=0.3)
+	ring.Material = Enum.Material.ForceField
+	ring.Color = Color3.fromRGB(0, 255, 100)
+	ring.Transparency = 0.7
+	ring.CFrame = active.rootPart.CFrame * CFrame.Angles(0, 0, math.rad(90))
+	ring.Parent = active.model
+
+	active.auraPart = ring
+
+	-- Register in trove for auto-cleanup on death
+	if active.trove then
+		active.trove:Add(ring)
+	end
+end
+
+--[[
+	_removeAuraRing: Remove the aura ring visual from a Shield Drone.
+
+	@param active ActiveModel
+]]
+local function _removeAuraRing(active: ActiveModel)
+	if active.auraPart then
+		active.auraPart:Destroy()
+		active.auraPart = nil
+	end
+end
+
+----------------------------------------------------------------------
+-- Phase 6: Bomber Visual Effects
+----------------------------------------------------------------------
+
+--[[
+	_startBomberChargePulse: Begin pulsing the Bomber's accent Part rapidly
+	between normal orange and bright orange (0.3s cycle) as a visual charge telegraph.
+
+	@param enemyId number -- bomber enemy id
+]]
+local function _startBomberChargePulse(enemyId: number)
+	local active = activeModels[enemyId]
+	if not active then return end
+
+	local accent = active.accentPart
+	if not accent or not accent.Parent then return end
+
+	-- Cancel existing pulse if any
+	if active.chargePulseTween then
+		active.chargePulseTween:Cancel()
+		active.chargePulseTween = nil
+	end
+
+	-- Rapid pulse between normal orange and bright white-orange
+	local pulseInfo = TweenInfo.new(0.15, Enum.EasingStyle.Sine, Enum.EasingDirection.InOut, -1, true)
+	local pulseTween = TweenService:Create(accent, pulseInfo, {
+		Color = Color3.fromRGB(255, 240, 150), -- Bright hot glow
+	})
+	pulseTween:Play()
+	active.chargePulseTween = pulseTween
+
+	-- Also increase body brightness as secondary telegraph
+	if active.rootPart and active.rootPart.Parent then
+		local bodyGlow = TweenService:Create(active.rootPart, TweenInfo.new(0.3, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), {
+			Color = Color3.fromRGB(220, 160, 40), -- Brighter orange
+		})
+		bodyGlow:Play()
+	end
+end
+
+--[[
+	_playBomberDetonation: Create a rapidly expanding orange sphere that fades out.
+	Purely cosmetic explosion effect at the detonation position.
+
+	@param position Vector3 -- detonation center
+	@param radius number -- detonation radius
+]]
+local function _playBomberDetonation(position: Vector3, radius: number)
+	local explosion = Instance.new("Part")
+	explosion.Name = "BomberExplosion"
+	explosion.Anchored = true
+	explosion.CanCollide = false
+	explosion.Shape = Enum.PartType.Ball
+	explosion.Size = Vector3.new(2, 2, 2) -- Start small
+	explosion.Material = Enum.Material.Neon
+	explosion.Color = Color3.fromRGB(255, 160, 0) -- Orange neon
+	explosion.Transparency = 0
+	explosion.CFrame = CFrame.new(position)
+	explosion.Parent = enemiesFolder
+
+	-- Expand rapidly to detonation radius while fading
+	local expandSize = Vector3.new(radius * 2, radius * 2, radius * 2)
+	local expandTween = TweenService:Create(explosion,
+		TweenInfo.new(0.3, Enum.EasingStyle.Quad, Enum.EasingDirection.Out),
+		{ Size = expandSize, Transparency = 1 }
+	)
+	expandTween:Play()
+
+	-- Auto-cleanup after effect
+	Debris:AddItem(explosion, 0.5)
+end
+
+----------------------------------------------------------------------
 -- Model Pool Management
 ----------------------------------------------------------------------
 
 --[[
 	_claimModel: Take a model from pool, configure it for a specific enemy type,
-	and position it in the world.
+	and position it in the world. Resizes Parts on claim for distinct silhouettes.
 
 	@param enemyId number
-	@param enemyType string -- "Scout" or "Hunter"
+	@param enemyType string -- "Scout", "Hunter", "Bomber", "ShieldDrone", or "Sprinter"
 	@param position Vector3
 	@return ActiveModel?
 ]]
@@ -475,9 +635,12 @@ local function _claimModel(enemyId: number, enemyType: string, position: Vector3
 		hpFadeThread = nil,
 		originalAccentColor = Color3.fromRGB(255, 50, 50),
 		trove = Trove.new(),
+		enemyType = enemyType,
+		auraPart = nil,
+		chargePulseTween = nil,
 	}
 
-	-- Configure appearance for type
+	-- Configure appearance for type (sets colors + resizes Parts)
 	_configureForType(active, enemyType)
 
 	-- Position the model
@@ -507,6 +670,15 @@ local function _releaseModel(enemyId: number)
 		task.cancel(active.hpFadeThread)
 		active.hpFadeThread = nil
 	end
+
+	-- Cancel charge pulse tween if Bomber
+	if active.chargePulseTween then
+		active.chargePulseTween:Cancel()
+		active.chargePulseTween = nil
+	end
+
+	-- Remove aura ring if Shield Drone
+	_removeAuraRing(active)
 
 	-- Play death effect, then return to pool
 	_playDeathEffect(active, function()
@@ -637,6 +809,45 @@ function EnemyController:OnStart()
 	end)
 
 	--------------------------------------------------------------
+	-- Phase 6: Bomber remote event connections
+	--------------------------------------------------------------
+
+	-- BomberCharging: start charge pulse telegraph on the bomber model
+	local chargingEvent = Net:RemoteEvent("BomberCharging")
+	chargingEvent.OnClientEvent:Connect(function(enemyId: number)
+		_startBomberChargePulse(enemyId)
+	end)
+
+	-- BomberDetonated: play explosion VFX at detonation position
+	local detonatedEvent = Net:RemoteEvent("BomberDetonated")
+	detonatedEvent.OnClientEvent:Connect(function(position: Vector3, radius: number)
+		_playBomberDetonation(position, radius)
+	end)
+
+	--------------------------------------------------------------
+	-- Phase 6: Shield Drone aura remote event connection
+	--------------------------------------------------------------
+
+	-- ShieldAuraUpdate: create/update/remove aura ring visual on Shield Drones
+	local auraEvent = Net:RemoteEvent("ShieldAuraUpdate")
+	auraEvent.OnClientEvent:Connect(function(droneId: number, position: Vector3, radius: number, isActive: boolean)
+		local active = activeModels[droneId]
+		if not active then return end
+
+		if isActive then
+			-- Create aura ring if not exists
+			_createAuraRing(active, radius)
+			-- Update aura ring position to match drone
+			if active.auraPart and active.auraPart.Parent then
+				active.auraPart.CFrame = CFrame.new(active.currentPosition) * CFrame.Angles(0, 0, math.rad(90))
+			end
+		else
+			-- Remove aura ring
+			_removeAuraRing(active)
+		end
+	end)
+
+	--------------------------------------------------------------
 	-- RenderStepped: Lerp interpolation + BulkMoveTo
 	--------------------------------------------------------------
 	RunService.RenderStepped:Connect(function(dt: number)
@@ -676,6 +887,11 @@ function EnemyController:OnStart()
 
 			table.insert(parts, active.rootPart)
 			table.insert(cframes, CFrame.lookAt(newPos, newPos + lookDir))
+
+			-- Phase 6: Update aura ring position for Shield Drones
+			if active.auraPart and active.auraPart.Parent then
+				active.auraPart.CFrame = CFrame.new(newPos) * CFrame.Angles(0, 0, math.rad(90))
+			end
 		end
 
 		-- Batch move all enemy models in one call
