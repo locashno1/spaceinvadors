@@ -92,7 +92,7 @@ Requirements for initial release. Each maps to roadmap phases.
 - [ ] **HUD-08**: Scoreboard on Tab key showing kills, dollars, and wave per player
 - [ ] **HUD-09**: Wave countdown between waves: "WAVE 7 STARTS IN 15..."
 - [ ] **HUD-10**: Mobile-compatible UI with touch-friendly buttons (min 44px), responsive layouts
-- [ ] **HUD-11**: Switchable First-Person / Third-Person camera
+- [x] **HUD-11**: Switchable First-Person / Third-Person camera
 
 ### Environment
 
@@ -206,7 +206,7 @@ Which phases cover which requirements. Updated during roadmap creation.
 | HUD-08 | Phase 5 | Pending |
 | HUD-09 | Phase 5 | Pending |
 | HUD-10 | Phase 5 | Pending |
-| HUD-11 | Phase 5 | Pending |
+| HUD-11 | Phase 5 | Complete |
 | CMBT-04 | Phase 6 | Pending |
 | CMBT-05 | Phase 6 | Pending |
 | CMBT-06 | Phase 6 | Pending |

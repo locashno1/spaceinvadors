@@ -5,23 +5,23 @@
 See: .planning/PROJECT.md (updated 2026-02-19)
 
 **Core value:** Players experience satisfying wave-based co-op combat -- shooting aliens together on a space station must feel fun, responsive, and rewarding from the very first wave.
-**Current focus:** Phase 4: Weapons & Shooting
+**Current focus:** Phase 5: HUD & Player Interface
 
 ## Current Position
 
-Phase: 4 of 10 (Weapons & Shooting) -- COMPLETE
-Plan: 2 of 2 in current phase
-Status: Phase complete
-Last activity: 2026-02-23 -- Completed 04-02-PLAN.md
+Phase: 5 of 10 (HUD & Player Interface)
+Plan: 2 of 3 in current phase
+Status: Executing phase
+Last activity: 2026-02-24 -- Completed 05-02-PLAN.md
 
-Progress: [####......] 40%
+Progress: [#####.....] 48%
 
 ## Performance Metrics
 
 **Velocity:**
-- Total plans completed: 10
+- Total plans completed: 11
 - Average duration: 5 min
-- Total execution time: 0.8 hours
+- Total execution time: 0.9 hours
 
 **By Phase:**
 
@@ -31,10 +31,11 @@ Progress: [####......] 40%
 | 02-space-station-environment | 2 | 8 min | 4 min |
 | 03-core-combat-loop | 3 | 16 min | 5 min |
 | 04-weapons-shooting | 2 | 15 min | 8 min |
+| 05-hud-player-interface | 1 | 3 min | 3 min |
 
 **Recent Trend:**
-- Last 5 plans: 03-02 (6 min), 03-03 (6 min), 04-01 (8 min), 04-02 (7 min)
-- Trend: Consistent, 6-8 min for complex weapon/combat work
+- Last 5 plans: 03-03 (6 min), 04-01 (8 min), 04-02 (7 min), 05-02 (3 min)
+- Trend: Camera-only plan faster at 3 min; complex plans still 6-8 min
 
 *Updated after each plan completion*
 
@@ -94,6 +95,10 @@ Recent decisions affecting current work:
 - 04-02: Audio SFX registration in WeaponService.OnStart since AudioService is server-side
 - 04-02: Mobile weapon switch buttons conditionally created only on TouchEnabled devices
 - 04-02: CombatController fire input and laser beam visuals fully removed -- delegated to WeaponController
+- 05-02: DevCameraOcclusionMode.Zoom set in default.project.json $properties (read-only at runtime) with pcall fallback
+- 05-02: Spectate activates 5.5s after Humanoid.Died to follow CombatController 5s death camera cleanly
+- 05-02: No CombatController modification needed for spectate -- both controllers converge to same camera state on respawn
+- 05-02: Spectate GUI at DisplayOrder 50 (between HUD and death overlay layers)
 
 ### Pending Todos
 
@@ -105,6 +110,6 @@ None yet.
 
 ## Session Continuity
 
-Last session: 2026-02-23
-Stopped at: Completed 04-02-PLAN.md (Phase 4 complete)
-Resume file: .planning/phases/04-weapons-shooting/04-02-SUMMARY.md
+Last session: 2026-02-24
+Stopped at: Completed 05-02-PLAN.md
+Resume file: .planning/phases/05-hud-player-interface/05-02-SUMMARY.md
