@@ -99,12 +99,12 @@ Plans:
   3. Killfeed on the right side shows who destroyed which enemy, and Tab key opens scoreboard showing kills, dollars, and wave per player
   4. Player can switch between First-Person and Third-Person camera at will
   5. All UI elements are mobile-compatible with touch-friendly buttons (min 44px) and responsive layouts that work across screen sizes
-**Plans**: TBD
+**Plans:** 3 plans
 
 Plans:
-- [ ] 05-01: TBD
-- [ ] 05-02: TBD
-- [ ] 05-03: TBD
+- [ ] 05-01-PLAN.md -- Server data infrastructure: HUD remote definitions (KillFeedEntry, BaseDamageEntry, ScoreboardData, RequestScoreboard), GameConfig HUD constants, WeaponService kill tracking and killfeed broadcasting, CombatService base damage broadcasting, WeaponController scroll-zoom conflict fix
+- [ ] 05-02-PLAN.md -- CameraController: seamless FP/TP scroll-zoom via CameraMinZoomDistance/CameraMaxZoomDistance, automatic wall collision (DevCameraOcclusionMode.Zoom), death spectate mode with player cycling (Q/E keys)
+- [ ] 05-03-PLAN.md -- HUDController: player HP bar (top-left, smooth tween), base HP bar (top-center), dollar/star counters (top-right, odometer effect), wave info, 3-slot weapon bar (bottom-center, ammo, reload bar), killfeed (right side, auto-fade), scoreboard overlay (Tab key), retro-arcade styling, mobile-responsive layouts
 
 ### Phase 6: Enemy Variety & Bosses
 **Goal**: Combat has full tactical depth with 6 enemy types requiring different strategies, a multi-phase Mothership boss every 10 waves, and endless scaling difficulty after Wave 20 for highscore chasing
