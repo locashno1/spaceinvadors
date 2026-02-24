@@ -82,16 +82,16 @@ Requirements for initial release. Each maps to roadmap phases.
 
 ### UI / HUD
 
-- [ ] **HUD-01**: Player HP bar displayed top-left
-- [ ] **HUD-02**: Base HP bar displayed top-center (large, prominent)
-- [ ] **HUD-03**: Dollar counter displayed top-right
-- [ ] **HUD-04**: Star counter displayed next to Dollar counter
-- [ ] **HUD-05**: Active weapon + ammo/cooldown displayed bottom-center
-- [ ] **HUD-06**: Wave info displayed: "WAVE 12 / ENEMIES: 23 REMAINING" under base HP
+- [x] **HUD-01**: Player HP bar displayed top-left
+- [x] **HUD-02**: Base HP bar displayed top-center (large, prominent)
+- [x] **HUD-03**: Dollar counter displayed top-right
+- [x] **HUD-04**: Star counter displayed next to Dollar counter
+- [x] **HUD-05**: Active weapon + ammo/cooldown displayed bottom-center
+- [x] **HUD-06**: Wave info displayed: "WAVE 12 / ENEMIES: 23 REMAINING" under base HP
 - [x] **HUD-07**: Killfeed on right side showing who destroyed which enemy
 - [x] **HUD-08**: Scoreboard on Tab key showing kills, dollars, and wave per player
-- [ ] **HUD-09**: Wave countdown between waves: "WAVE 7 STARTS IN 15..."
-- [ ] **HUD-10**: Mobile-compatible UI with touch-friendly buttons (min 44px), responsive layouts
+- [x] **HUD-09**: Wave countdown between waves: "WAVE 7 STARTS IN 15..."
+- [x] **HUD-10**: Mobile-compatible UI with touch-friendly buttons (min 44px), responsive layouts
 - [x] **HUD-11**: Switchable First-Person / Third-Person camera
 
 ### Environment
@@ -196,16 +196,16 @@ Which phases cover which requirements. Updated during roadmap creation.
 | WEAP-07 | Phase 4 | Complete |
 | WEAP-08 | Phase 4 | Complete |
 | WEAP-09 | Phase 4 | Complete |
-| HUD-01 | Phase 5 | Pending |
-| HUD-02 | Phase 5 | Pending |
-| HUD-03 | Phase 5 | Pending |
-| HUD-04 | Phase 5 | Pending |
-| HUD-05 | Phase 5 | Pending |
-| HUD-06 | Phase 5 | Pending |
+| HUD-01 | Phase 5 | Complete |
+| HUD-02 | Phase 5 | Complete |
+| HUD-03 | Phase 5 | Complete |
+| HUD-04 | Phase 5 | Complete |
+| HUD-05 | Phase 5 | Complete |
+| HUD-06 | Phase 5 | Complete |
 | HUD-07 | Phase 5 | Complete |
 | HUD-08 | Phase 5 | Complete |
-| HUD-09 | Phase 5 | Pending |
-| HUD-10 | Phase 5 | Pending |
+| HUD-09 | Phase 5 | Complete |
+| HUD-10 | Phase 5 | Complete |
 | HUD-11 | Phase 5 | Complete |
 | CMBT-04 | Phase 6 | Pending |
 | CMBT-05 | Phase 6 | Pending |

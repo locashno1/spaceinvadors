@@ -5,23 +5,23 @@
 See: .planning/PROJECT.md (updated 2026-02-19)
 
 **Core value:** Players experience satisfying wave-based co-op combat -- shooting aliens together on a space station must feel fun, responsive, and rewarding from the very first wave.
-**Current focus:** Phase 5: HUD & Player Interface
+**Current focus:** Phase 5: HUD & Player Interface -- COMPLETE
 
 ## Current Position
 
-Phase: 5 of 10 (HUD & Player Interface)
-Plan: 3 of 3 in current phase
-Status: Executing phase
-Last activity: 2026-02-24 -- Completed 05-01-PLAN.md
+Phase: 5 of 10 (HUD & Player Interface) -- COMPLETE
+Plan: 3 of 3 in current phase (all complete)
+Status: Phase complete
+Last activity: 2026-02-24 -- Completed 05-03-PLAN.md
 
-Progress: [######....] 56%
+Progress: [######....] 59%
 
 ## Performance Metrics
 
 **Velocity:**
-- Total plans completed: 12
+- Total plans completed: 13
 - Average duration: 5 min
-- Total execution time: 1.0 hours
+- Total execution time: 1.1 hours
 
 **By Phase:**
 
@@ -31,11 +31,11 @@ Progress: [######....] 56%
 | 02-space-station-environment | 2 | 8 min | 4 min |
 | 03-core-combat-loop | 3 | 16 min | 5 min |
 | 04-weapons-shooting | 2 | 15 min | 8 min |
-| 05-hud-player-interface | 2 | 10 min | 5 min |
+| 05-hud-player-interface | 3 | 14 min | 5 min |
 
 **Recent Trend:**
-- Last 5 plans: 04-01 (8 min), 04-02 (7 min), 05-02 (3 min), 05-01 (7 min)
-- Trend: Consistent 5-8 min for complex plans; simple plans faster
+- Last 5 plans: 04-02 (7 min), 05-02 (3 min), 05-01 (7 min), 05-03 (4 min)
+- Trend: Consistent 3-8 min; Phase 5 averaging 5 min/plan
 
 *Updated after each plan completion*
 
@@ -104,6 +104,12 @@ Recent decisions affecting current work:
 - 05-01: BaseDamageEntry fired from CombatService.DamageBase with optional enemyType parameter (backward compatible)
 - 05-01: Scroll wheel weapon cycling removed; reserved for camera zoom (built-in Roblox behavior)
 - 05-01: Dollars in session stats initialized to 0, populated when Phase 7 economy is implemented
+- 05-03: Single HUDController owns all HUD sections via private _create* methods -- no separate controllers per section
+- 05-03: Ammo display dual-source: AmmoUpdate remote + WeaponController:GetCurrentAmmo() polling for maximum responsiveness
+- 05-03: Weapon bar slots clickable (MouseButton1Click fires SwitchWeaponSlot) for mobile weapon switching
+- 05-03: WeaponSwitchGui (Phase 4) disabled in HUDController.OnStart to prevent duplicate weapon switch UIs
+- 05-03: Scoreboard sorted by kills descending (fixed sort, no clickable headers)
+- 05-03: Killfeed entries sorted by -os.clock()*1000 LayoutOrder so newest entries appear on top
 
 ### Pending Todos
 
@@ -116,5 +122,5 @@ None yet.
 ## Session Continuity
 
 Last session: 2026-02-24
-Stopped at: Completed 05-01-PLAN.md
-Resume file: .planning/phases/05-hud-player-interface/05-01-SUMMARY.md
+Stopped at: Completed 05-03-PLAN.md (Phase 5 complete)
+Resume file: .planning/phases/05-hud-player-interface/05-03-SUMMARY.md
