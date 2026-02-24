@@ -15,7 +15,8 @@
 
 	Follows Loader lifecycle: OnInit (sync setup) then OnStart (async startup).
 
-	Requirements: CMBT-01 (wave progression), CMBT-15 (intermission), CMBT-09 (multi-direction spawns)
+	Requirements: CMBT-01 (wave progression), CMBT-14 (wave composition),
+	              CMBT-15 (intermission), CMBT-09 (multi-direction spawns)
 ]]
 
 local Players = game:GetService("Players")
@@ -51,6 +52,7 @@ WaveService._waveEnemiesTotal = 0 :: number
 WaveService._allEnemiesSpawned = false :: boolean
 WaveService._waveTrove = nil :: any -- Trove for per-wave cleanup
 WaveService._heartbeatConnection = nil :: any
+WaveService._isBossWave = false :: boolean -- Phase 6: boss wave flag (every 10th wave)
 
 -- Signals (initialized in OnInit)
 WaveService.OnWaveStarted = nil :: any -- Signal<number> fires with wave number
@@ -126,6 +128,56 @@ local function _calculateSpawnInterval(wave: number): number
 	)
 end
 
+----------------------------------------------------------------------
+-- Phase 6: Composition-Based Enemy Type Selection
+----------------------------------------------------------------------
+
+--[[
+	_getCompositionWeights: Get the weight table for a given wave number.
+	Iterates WAVE_COMPOSITION entries and returns the first match where wave <= maxWave.
+
+	@param wave number -- Current wave number
+	@return { [string]: number } -- Weights table (e.g. { Scout=5, Hunter=3, Bomber=1 })
+]]
+local function _getCompositionWeights(wave: number): { [string]: number }
+	for _, entry in GameConfig.WAVE_COMPOSITION do
+		if wave <= entry.maxWave then
+			return entry.weights
+		end
+	end
+	-- Fallback to last entry (math.huge case handles this, but safety net)
+	return { Scout = 1 }
+end
+
+--[[
+	_rollEnemyType: Roll a random enemy type from a weighted distribution.
+	Sums all weights, generates random number, accumulates through entries.
+
+	@param weights { [string]: number } -- Enemy type weight table
+	@return string -- Rolled enemy type (e.g. "Scout", "Bomber")
+]]
+local function _rollEnemyType(weights: { [string]: number }): string
+	local totalWeight = 0
+	for _, weight in weights do
+		totalWeight += weight
+	end
+
+	if totalWeight <= 0 then
+		return "Scout" -- Fallback
+	end
+
+	local roll = math.random() * totalWeight
+	local accumulated = 0
+	for enemyType, weight in weights do
+		accumulated += weight
+		if roll <= accumulated then
+			return enemyType
+		end
+	end
+
+	return "Scout" -- Fallback (should not reach here)
+end
+
 -- State handlers table (populated after WaveService methods are defined)
 local stateHandlers: { [GameState]: StateHandler }
 
@@ -183,8 +235,19 @@ local ActiveState: StateHandler = {
 		-- Create per-wave trove for cleanup
 		self._waveTrove = Trove.new()
 
+		-- Phase 6: Boss wave detection (every Nth wave based on BOSS.SPAWN_WAVE_INTERVAL)
+		local bossInterval = GameConfig.BOSS and GameConfig.BOSS.SPAWN_WAVE_INTERVAL or 10
+		self._isBossWave = (self._currentWave % bossInterval == 0)
+
 		-- Calculate wave parameters
 		local enemyCount = _calculateEnemyCount(self._currentWave)
+
+		-- Phase 6: During boss waves, spawn 50% regular enemies (boss IS the main challenge)
+		-- Actual boss spawn will be added by Plan 02 (BossService:SpawnBoss())
+		if self._isBossWave then
+			enemyCount = math.max(2, math.floor(enemyCount * 0.5))
+		end
+
 		self._waveEnemiesRemaining = enemyCount
 		self._waveEnemiesTotal = enemyCount
 		self._allEnemiesSpawned = false
@@ -552,6 +615,32 @@ function WaveService:GetActiveSpawnDirections(wave: number): { string }
 	end
 
 	return directions
+end
+
+----------------------------------------------------------------------
+-- Phase 6: Composition & Boss API
+----------------------------------------------------------------------
+
+--[[
+	RollEnemyTypeForWave: Roll a random enemy type using composition weights
+	for the given wave. Called by EnemyService during spawn group creation.
+
+	@param wave number -- Wave number for composition lookup
+	@return string -- Enemy type string (e.g. "Scout", "Bomber", "Sprinter")
+]]
+function WaveService:RollEnemyTypeForWave(wave: number): string
+	local weights = _getCompositionWeights(wave)
+	return _rollEnemyType(weights)
+end
+
+--[[
+	IsBossWave: Returns whether the current wave is a boss wave.
+	Plan 02 will use this to trigger BossService:SpawnBoss().
+
+	@return boolean
+]]
+function WaveService:IsBossWave(): boolean
+	return self._isBossWave
 end
 
 return WaveService

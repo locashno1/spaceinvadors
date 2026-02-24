@@ -267,6 +267,73 @@ Remotes.RequestScoreboard = {
 }
 
 ----------------------------------------------------------------------
+-- Phase 6: Enemy Variety & Boss Remotes
+----------------------------------------------------------------------
+
+-- Server notifies clients that a Bomber has entered charge state
+Remotes.BomberCharging = {
+	name = "BomberCharging",
+	type = "Event",
+	direction = "ServerToClient",
+	validate = nil,
+	cooldown = nil,
+}
+
+-- Server notifies clients of a Bomber detonation (position + radius for VFX)
+Remotes.BomberDetonated = {
+	name = "BomberDetonated",
+	type = "Event",
+	direction = "ServerToClient",
+	validate = nil,
+	cooldown = nil,
+}
+
+-- Server sends periodic Shield Drone aura state for client visual ring
+Remotes.ShieldAuraUpdate = {
+	name = "ShieldAuraUpdate",
+	type = "Event",
+	direction = "ServerToClient",
+	validate = nil,
+	cooldown = nil,
+}
+
+-- Boss state sync (placeholder for Plan 02)
+Remotes.BossStateUpdate = {
+	name = "BossStateUpdate",
+	type = "Event",
+	direction = "ServerToClient",
+	validate = nil,
+	cooldown = nil,
+}
+
+-- Boss attack telegraph (placeholder for Plan 02)
+Remotes.BossAttack = {
+	name = "BossAttack",
+	type = "Event",
+	direction = "ServerToClient",
+	validate = nil,
+	cooldown = nil,
+}
+
+-- Boss weak point feedback (placeholder for Plan 02)
+Remotes.BossWeakPointHit = {
+	name = "BossWeakPointHit",
+	type = "Event",
+	direction = "ServerToClient",
+	validate = nil,
+	cooldown = nil,
+}
+
+-- Boss defeat notification (placeholder for Plan 02)
+Remotes.BossDefeated = {
+	name = "BossDefeated",
+	type = "Event",
+	direction = "ServerToClient",
+	validate = nil,
+	cooldown = nil,
+}
+
+----------------------------------------------------------------------
 -- Future Phase Placeholders (uncomment when implementing)
 ----------------------------------------------------------------------
 

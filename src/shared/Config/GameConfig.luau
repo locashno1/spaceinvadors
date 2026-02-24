@@ -124,12 +124,56 @@ GameConfig.ENEMIES = {
 	Scout = {
 		hp = 30, speed = 15, damage = 20, collisionDamage = 10,
 		driftAmplitude = 3, driftFrequency = 0.5,
+		hitRadius = 3.0,
 	},
 	Hunter = {
 		hp = 60, speed = 10, damage = 15, collisionDamage = 15,
 		projectileDamage = 12, projectileSpeed = 80,
 		fireInterval = 1.75, fireRange = 100,
+		hitRadius = 3.0,
 	},
+	Bomber = {
+		hp = 120, speed = 8, damage = 50, collisionDamage = 15,
+		detonationDamage = 40, detonationRadius = 15,
+		chargeDistance = 25, chargeSpeedMultiplier = 2.5,
+		hitRadius = 3.5,
+	},
+	ShieldDrone = {
+		hp = 45, speed = 12, damage = 10, collisionDamage = 5,
+		auraRadius = 20, auraReduction = 0.75,
+		hitRadius = 2.5,
+	},
+	Sprinter = {
+		hp = 20, speed = 28, damage = 15, collisionDamage = 8,
+		jukeIntervalMin = 0.8, jukeIntervalMax = 2.0,
+		jukeDistanceMin = 3, jukeDistanceMax = 8,
+		jukeSpeed = 40,
+		hitRadius = 2.5,
+	},
+}
+
+----------------------------------------------------------------------
+-- Phase 6: Wave Composition & Scoring
+----------------------------------------------------------------------
+
+GameConfig.WAVE_COMPOSITION = {
+	{ maxWave = 3,  weights = { Scout = 10, Hunter = 0, Bomber = 0, ShieldDrone = 0, Sprinter = 0 } },
+	{ maxWave = 5,  weights = { Scout = 7, Hunter = 3, Bomber = 0, ShieldDrone = 0, Sprinter = 0 } },
+	{ maxWave = 9,  weights = { Scout = 5, Hunter = 3, Bomber = 1, ShieldDrone = 0, Sprinter = 2 } },
+	{ maxWave = 14, weights = { Scout = 4, Hunter = 3, Bomber = 2, ShieldDrone = 1, Sprinter = 3 } },
+	{ maxWave = 19, weights = { Scout = 3, Hunter = 3, Bomber = 2, ShieldDrone = 2, Sprinter = 3 } },
+	{ maxWave = math.huge, weights = { Scout = 2, Hunter = 3, Bomber = 3, ShieldDrone = 3, Sprinter = 4 } },
+}
+
+GameConfig.HIGHSCORE = {
+	POINTS_PER_WAVE = 100,
+	POINTS_PER_KILL = 10,
+	POINTS_PER_BOSS_KILL = 500,
+	WAVE_MULTIPLIER_RATE = 0.05,
+}
+
+GameConfig.BOSS = {
+	SPAWN_WAVE_INTERVAL = 10, -- Boss spawns every 10th wave (10, 20, 30...)
 }
 
 GameConfig.PLAYER = {

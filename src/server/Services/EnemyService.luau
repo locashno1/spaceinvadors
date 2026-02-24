@@ -4,7 +4,8 @@
 	Data-driven enemy system for Galactic Defenders.
 
 	Manages all enemy lifecycle as pure data tables on the server:
-	spawning in formations, movement tick (Scout drift, Hunter projectiles),
+	spawning in formations, movement tick (Scout drift, Hunter projectiles,
+	Bomber suicide dive, Shield Drone aura, Sprinter jukes),
 	collision detection (base + players), damage handling, death cleanup,
 	and buffer-packed position sync at 10Hz via UnreliableRemoteEvent.
 
@@ -13,8 +14,10 @@
 
 	Follows Loader lifecycle: OnInit (sync setup) then OnStart (async startup).
 
-	Requirements: CMBT-02 (Scout), CMBT-03 (Hunter), CMBT-08 (custom NPC),
-	              CMBT-09 (multi-direction), CMBT-16 (buffer sync)
+	Requirements: CMBT-02 (Scout), CMBT-03 (Hunter), CMBT-04 (Bomber),
+	              CMBT-05 (Shield Drone), CMBT-06 (Sprinter), CMBT-08 (custom NPC),
+	              CMBT-09 (multi-direction), CMBT-14 (wave composition),
+	              CMBT-16 (buffer sync)
 ]]
 
 local Players = game:GetService("Players")
@@ -34,7 +37,7 @@ local CombatService: any = nil
 
 export type EnemyData = {
 	id: number,
-	enemyType: "Scout" | "Hunter",
+	enemyType: "Scout" | "Hunter" | "Bomber" | "ShieldDrone" | "Sprinter",
 	position: Vector3,
 	velocity: Vector3,
 	hp: number,
@@ -51,6 +54,16 @@ export type EnemyData = {
 	slowRefreshTime: number?,  -- os.clock when slow was last applied/refreshed
 	shieldDisabled: boolean?,  -- true when EMP disables shields
 	shieldDisableTime: number?, -- os.clock when shield disable expires
+	-- Phase 6: Bomber fields
+	isCharging: boolean?,      -- true when bomber enters suicide charge
+	chargeStartTime: number?,  -- os.clock when charge began
+	chargeFired: boolean?,     -- true after BomberCharging remote sent to clients
+	-- Phase 6: Sprinter fields
+	jukeTimer: number?,        -- countdown to next juke
+	jukeDirection: number?,    -- -1 or 1 lateral direction
+	jukeRemaining: number?,    -- studs remaining in current juke
+	-- Phase 6: Aura fields (computed per-tick by _tickAuras)
+	shieldedBy: number?,       -- id of protecting ShieldDrone, nil if unprotected
 }
 
 type FormationType = "V" | "Line" | "Cluster"
@@ -79,6 +92,10 @@ local isSpawning: boolean = false
 -- Sync state
 local syncAccumulator: number = 0
 local syncInterval: number = 1 / GameConfig.NETWORK.ENEMY_SYNC_RATE
+
+-- Phase 6: Shield aura update throttle
+local auraUpdateAccumulator: number = 0
+local AURA_UPDATE_INTERVAL: number = 0.5 -- Send aura updates every 0.5s
 
 -- Constants
 local POSITION_SCALE = GameConfig.NETWORK.POSITION_SCALE
@@ -196,11 +213,13 @@ end
 --[[
 	_queueSpawnGroup: Queue a group of enemies for spawning in formation.
 	Fires portal warning to clients immediately; enemies appear after delay.
+	Enemy type is determined by WaveService composition rolling.
 
 	@param groupSize number -- enemies in this group
 	@param directions { string } -- active spawn directions
+	@param rollEnemyType function? -- composition roller from WaveService
 ]]
-local function _queueSpawnGroup(groupSize: number, directions: { string })
+local function _queueSpawnGroup(groupSize: number, directions: { string }, rollEnemyType: ((number) -> string)?)
 	local spawnPos = _getSpawnPosition(directions)
 	local movementDir = (BASE_TARGET - spawnPos).Unit
 	local formation = _pickFormationType()
@@ -208,18 +227,23 @@ local function _queueSpawnGroup(groupSize: number, directions: { string })
 
 	local spawnDelay = 2.0 + math.random() * 1.0 -- 2-3 seconds warning
 
-	for i, offset in offsets do
-		-- Determine enemy type based on wave composition
+	for _, offset in offsets do
+		-- Determine enemy type via composition roller or fallback
 		local enemyType: string
-		if currentWaveNumber >= 4 then
-			local hunterRatio = math.min(0.5, 0.2 + (currentWaveNumber - 4) * 0.03)
-			if math.random() < hunterRatio then
-				enemyType = "Hunter"
+		if rollEnemyType then
+			enemyType = rollEnemyType(currentWaveNumber)
+		else
+			-- Legacy fallback (pre-Phase 6)
+			if currentWaveNumber >= 4 then
+				local hunterRatio = math.min(0.5, 0.2 + (currentWaveNumber - 4) * 0.03)
+				if math.random() < hunterRatio then
+					enemyType = "Hunter"
+				else
+					enemyType = "Scout"
+				end
 			else
 				enemyType = "Scout"
 			end
-		else
-			enemyType = "Scout"
 		end
 
 		local finalPos = spawnPos + offset
@@ -235,7 +259,7 @@ end
 --[[
 	_spawnEnemy: Create a new enemy data entry and notify clients.
 
-	@param enemyType string -- "Scout" or "Hunter"
+	@param enemyType string -- "Scout", "Hunter", "Bomber", "ShieldDrone", or "Sprinter"
 	@param position Vector3 -- spawn position
 	@param spawnDelay number -- seconds before enemy appears (for portal effect)
 ]]
@@ -251,7 +275,7 @@ local function _spawnEnemy(enemyType: string, position: Vector3, spawnDelay: num
 
 	local enemy: EnemyData = {
 		id = id,
-		enemyType = enemyType :: "Scout" | "Hunter",
+		enemyType = enemyType :: "Scout" | "Hunter" | "Bomber" | "ShieldDrone" | "Sprinter",
 		position = position,
 		velocity = Vector3.zero,
 		hp = math.floor(template.hp * hpMultiplier),
@@ -268,6 +292,16 @@ local function _spawnEnemy(enemyType: string, position: Vector3, spawnDelay: num
 		slowRefreshTime = 0,
 		shieldDisabled = false,
 		shieldDisableTime = 0,
+		-- Phase 6: Bomber fields
+		isCharging = false,
+		chargeStartTime = 0,
+		chargeFired = false,
+		-- Phase 6: Sprinter fields (randomize initial juke timer)
+		jukeTimer = if enemyType == "Sprinter" then (template.jukeIntervalMin + math.random() * (template.jukeIntervalMax - template.jukeIntervalMin)) else 0,
+		jukeDirection = 0,
+		jukeRemaining = 0,
+		-- Phase 6: Aura fields
+		shieldedBy = nil,
 	}
 
 	table.insert(enemies, enemy)
@@ -399,7 +433,7 @@ local function _tickHunter(enemy: EnemyData, dt: number)
 	local now = os.clock()
 	if (now - enemy.lastAttackTime) >= config.fireInterval then
 		-- Find nearest player within fire range
-		local targetPlayer, targetPos, targetDist = _getNearestPlayer(enemy.position, config.fireRange)
+		local targetPlayer, targetPos, _targetDist = _getNearestPlayer(enemy.position, config.fireRange)
 		if targetPlayer and targetPos then
 			enemy.lastAttackTime = now
 			enemy.targetPlayerId = targetPlayer.UserId
@@ -437,12 +471,295 @@ local function _tickHunter(enemy: EnemyData, dt: number)
 end
 
 ----------------------------------------------------------------------
+-- Phase 6: New Enemy Tick Functions
+----------------------------------------------------------------------
+
+--[[
+	_detonateBomber: Handle bomber suicide detonation.
+	Marks bomber dead atomically, deals AoE damage to players and base,
+	fires client VFX remote.
+
+	@param enemy EnemyData
+]]
+local function _detonateBomber(enemy: EnemyData)
+	-- Mark dead IMMEDIATELY to prevent double-counting
+	enemy.state = "dead"
+
+	local config = GameConfig.ENEMIES.Bomber
+	local detonationDamage = config.detonationDamage
+	local detonationRadius = config.detonationRadius
+
+	-- AoE damage to all players within detonation radius
+	for _, player in Players:GetPlayers() do
+		local character = player.Character
+		if character then
+			local rootPart = character:FindFirstChild("HumanoidRootPart") :: BasePart?
+			local humanoid = character:FindFirstChildOfClass("Humanoid")
+			if rootPart and humanoid and humanoid.Health > 0 then
+				local dist = (enemy.position - rootPart.Position).Magnitude
+				if dist < detonationRadius then
+					if CombatService and CombatService.DamagePlayer then
+						CombatService:DamagePlayer(player, detonationDamage, "Bomber")
+					end
+				end
+			end
+		end
+	end
+
+	-- AoE damage to base if within detonation radius
+	local baseDist = (enemy.position - BASE_TARGET).Magnitude
+	if baseDist < detonationRadius then
+		if CombatService and CombatService.DamageBase then
+			CombatService:DamageBase(detonationDamage, "Bomber")
+		end
+	end
+
+	-- Fire detonation VFX remote to all clients
+	if RemoteService then
+		RemoteService:FireAllClients("BomberDetonated", enemy.position, detonationRadius)
+	end
+
+	-- Fire EnemyDied remote for kill credit (no killer player -- suicide)
+	if RemoteService then
+		RemoteService:FireAllClients("EnemyDied", enemy.id)
+	end
+
+	-- Notify WaveService
+	if WaveService and WaveService.NotifyEnemyDied then
+		WaveService:NotifyEnemyDied()
+	end
+end
+
+--[[
+	_tickBomber: Update Bomber enemy movement -- fly toward nearest player or base,
+	enter charge state within chargeDistance, detonate on proximity.
+
+	@param enemy EnemyData
+	@param dt number -- delta time
+]]
+local function _tickBomber(enemy: EnemyData, dt: number)
+	local config = GameConfig.ENEMIES.Bomber
+
+	-- Find nearest player
+	local _nearestPlayer, nearestPlayerPos, nearestPlayerDist = _getNearestPlayer(enemy.position, 9999)
+
+	-- Compare player distance vs base distance -- target whichever is closer
+	local baseDist = (BASE_TARGET - enemy.position).Magnitude
+	local targetPos: Vector3
+	local targetDist: number
+
+	if nearestPlayerPos and nearestPlayerDist < baseDist then
+		targetPos = nearestPlayerPos
+		targetDist = nearestPlayerDist
+	else
+		targetPos = BASE_TARGET
+		targetDist = baseDist
+	end
+
+	local moveDir = (targetPos - enemy.position)
+	if moveDir.Magnitude < 0.1 then
+		return
+	end
+	moveDir = moveDir.Unit
+
+	-- Apply slow factor from Frost Ray
+	local effectiveSpeed = enemy.speed * (1 - (enemy.slowFactor or 0))
+
+	-- Check if should enter charge state
+	if targetDist <= config.chargeDistance then
+		if not enemy.isCharging then
+			enemy.isCharging = true
+			enemy.chargeStartTime = os.clock()
+		end
+
+		-- Apply charge speed multiplier
+		effectiveSpeed = effectiveSpeed * config.chargeSpeedMultiplier
+
+		-- Fire BomberCharging remote once per bomber
+		if not enemy.chargeFired and RemoteService then
+			enemy.chargeFired = true
+			RemoteService:FireAllClients("BomberCharging", enemy.id)
+		end
+	end
+
+	-- Move toward target
+	enemy.position = enemy.position + moveDir * effectiveSpeed * dt
+
+	-- Check detonation proximity
+	-- Re-check distances after movement
+	local postMoveDist: number
+	if nearestPlayerPos and nearestPlayerDist < baseDist then
+		-- Re-check against player position
+		local closestPlayerDist = 9999
+		for _, player in Players:GetPlayers() do
+			local character = player.Character
+			if character then
+				local rootPart = character:FindFirstChild("HumanoidRootPart") :: BasePart?
+				local humanoid = character:FindFirstChildOfClass("Humanoid")
+				if rootPart and humanoid and humanoid.Health > 0 then
+					local dist = (enemy.position - rootPart.Position).Magnitude
+					if dist < closestPlayerDist then
+						closestPlayerDist = dist
+					end
+				end
+			end
+		end
+		postMoveDist = math.min(closestPlayerDist, (enemy.position - BASE_TARGET).Magnitude)
+	else
+		postMoveDist = (enemy.position - BASE_TARGET).Magnitude
+	end
+
+	if postMoveDist < config.detonationRadius then
+		_detonateBomber(enemy)
+	end
+end
+
+--[[
+	_tickShieldDrone: Update Shield Drone enemy movement -- straight path toward base.
+	No lateral drift (support role). Aura logic is handled separately by _tickAuras.
+
+	@param enemy EnemyData
+	@param dt number -- delta time
+]]
+local function _tickShieldDrone(enemy: EnemyData, dt: number)
+	local baseDir = (BASE_TARGET - enemy.position)
+	if baseDir.Magnitude < 0.1 then
+		return
+	end
+	baseDir = baseDir.Unit
+
+	-- Apply slow factor from Frost Ray
+	local effectiveSpeed = enemy.speed * (1 - (enemy.slowFactor or 0))
+
+	-- Move toward base (straight path, no drift)
+	local moveVector = baseDir * effectiveSpeed * dt
+	enemy.position = enemy.position + moveVector
+end
+
+--[[
+	_tickSprinter: Update Sprinter enemy movement -- fast approach with random lateral jukes.
+	Combines forward movement toward base with periodic lateral jukes.
+	Clamps position to playable X bounds to prevent wall clipping.
+
+	@param enemy EnemyData
+	@param dt number -- delta time
+]]
+local function _tickSprinter(enemy: EnemyData, dt: number)
+	local config = GameConfig.ENEMIES.Sprinter
+
+	-- Calculate base direction toward target
+	local baseDir = (BASE_TARGET - enemy.position)
+	if baseDir.Magnitude < 0.1 then
+		return
+	end
+	baseDir = baseDir.Unit
+
+	-- Calculate perpendicular direction for lateral jukes
+	local perp = baseDir:Cross(Vector3.yAxis)
+	if perp.Magnitude < 0.01 then
+		perp = Vector3.xAxis
+	else
+		perp = perp.Unit
+	end
+
+	-- Apply slow factor
+	local slowMult = (1 - (enemy.slowFactor or 0))
+	local effectiveSpeed = enemy.speed * slowMult
+
+	-- Juke logic
+	local jukeMovement = Vector3.zero
+	local jukeRemaining = enemy.jukeRemaining or 0
+
+	if jukeRemaining > 0 then
+		-- Currently in a juke: apply lateral movement
+		local jukeStep = config.jukeSpeed * slowMult * dt
+		jukeStep = math.min(jukeStep, jukeRemaining) -- Don't overshoot
+		jukeMovement = perp * ((enemy.jukeDirection or 1) * jukeStep)
+		enemy.jukeRemaining = jukeRemaining - jukeStep
+	else
+		-- Not juking: decrement timer
+		local timer = (enemy.jukeTimer or 0) - dt
+		if timer <= 0 then
+			-- Start new juke
+			enemy.jukeDirection = if math.random() > 0.5 then 1 else -1
+			enemy.jukeRemaining = config.jukeDistanceMin + math.random() * (config.jukeDistanceMax - config.jukeDistanceMin)
+			enemy.jukeTimer = config.jukeIntervalMin + math.random() * (config.jukeIntervalMax - config.jukeIntervalMin)
+		else
+			enemy.jukeTimer = timer
+		end
+	end
+
+	-- Combine forward movement + lateral juke
+	local forwardMove = baseDir * effectiveSpeed * dt
+	enemy.position = enemy.position + forwardMove + jukeMovement
+
+	-- IMPORTANT: Clamp position to playable X bounds to prevent wall clipping (pitfall #6)
+	local clampedX = math.clamp(enemy.position.X, -80, 80)
+	if clampedX ~= enemy.position.X then
+		enemy.position = Vector3.new(clampedX, enemy.position.Y, enemy.position.Z)
+		-- Reset juke when hitting bounds to prevent stuck-at-wall behavior
+		enemy.jukeRemaining = 0
+	end
+end
+
+--[[
+	_tickAuras: Process Shield Drone aura protection for all alive enemies.
+	Called AFTER all individual enemy ticks complete.
+
+	First pass: clear shieldedBy on ALL alive enemies.
+	Second pass: for each alive ShieldDrone (not shield-disabled), mark all
+	nearby alive enemies within auraRadius as shieldedBy = drone.id.
+
+	Performance optimization: skips entirely if no alive ShieldDrones exist.
+]]
+local function _tickAuras()
+	-- First: collect alive ShieldDrones that are not shield-disabled
+	local activeDrones: { EnemyData } = {}
+	for _, enemy in enemies do
+		if enemy.state == "alive" and enemy.enemyType == "ShieldDrone" and not enemy.shieldDisabled then
+			table.insert(activeDrones, enemy)
+		end
+	end
+
+	-- Performance optimization: if no active drones, clear all and skip
+	if #activeDrones == 0 then
+		for _, enemy in enemies do
+			if enemy.state == "alive" then
+				enemy.shieldedBy = nil
+			end
+		end
+		return
+	end
+
+	local auraRadius = GameConfig.ENEMIES.ShieldDrone.auraRadius
+
+	-- First pass: clear shieldedBy on ALL alive enemies
+	for _, enemy in enemies do
+		if enemy.state == "alive" then
+			enemy.shieldedBy = nil
+		end
+	end
+
+	-- Second pass: for each active drone, mark nearby enemies
+	for _, drone in activeDrones do
+		for _, enemy in enemies do
+			if enemy.state == "alive" and enemy.id ~= drone.id then
+				local dist = (enemy.position - drone.position).Magnitude
+				if dist <= auraRadius then
+					enemy.shieldedBy = drone.id
+				end
+			end
+		end
+	end
+end
+
+----------------------------------------------------------------------
 -- Damage Handling
 ----------------------------------------------------------------------
 
 --[[
 	DamageEnemy: Apply damage to an enemy. Called by CombatService when
-	a player hits an enemy.
+	a player hits an enemy. Phase 6: checks shieldedBy for damage reduction.
 
 	@param enemyId number -- target enemy id
 	@param damage number -- damage amount
@@ -453,7 +770,14 @@ function EnemyService:DamageEnemy(enemyId: number, damage: number, sourcePositio
 	-- Find the enemy
 	for _, enemy in enemies do
 		if enemy.id == enemyId and enemy.state == "alive" then
-			enemy.hp -= damage
+			-- Phase 6: Shield Drone aura damage reduction
+			local effectiveDamage = damage
+			if enemy.shieldedBy ~= nil then
+				local auraReduction = GameConfig.ENEMIES.ShieldDrone.auraReduction
+				effectiveDamage = math.max(1, math.floor(damage * (1 - auraReduction)))
+			end
+
+			enemy.hp -= effectiveDamage
 
 			-- Apply knockback from damage source (1.5 studs)
 			if sourcePosition then
@@ -556,6 +880,7 @@ function EnemyService:OnInit()
 	speedMultiplier = 1.0
 	isSpawning = false
 	syncAccumulator = 0
+	auraUpdateAccumulator = 0
 end
 
 --[[
@@ -617,7 +942,14 @@ function EnemyService:OnStart()
 					local nextGroupSize = math.min(math.random(2, 4), remaining)
 					if WaveService and WaveService.GetActiveSpawnDirections then
 						local directions = WaveService:GetActiveSpawnDirections(currentWaveNumber)
-						_queueSpawnGroup(nextGroupSize, directions)
+						-- Use composition rolling if available
+						local rollFn: ((number) -> string)? = nil
+						if WaveService.RollEnemyTypeForWave then
+							rollFn = function(wave: number): string
+								return WaveService:RollEnemyTypeForWave(wave)
+							end
+						end
+						_queueSpawnGroup(nextGroupSize, directions, rollFn)
 					end
 				end
 			end
@@ -641,6 +973,12 @@ function EnemyService:OnStart()
 				_tickScout(enemy, dt)
 			elseif enemy.enemyType == "Hunter" then
 				_tickHunter(enemy, dt)
+			elseif enemy.enemyType == "Bomber" then
+				_tickBomber(enemy, dt)
+			elseif enemy.enemyType == "ShieldDrone" then
+				_tickShieldDrone(enemy, dt)
+			elseif enemy.enemyType == "Sprinter" then
+				_tickSprinter(enemy, dt)
 			end
 
 			-- Phase 4: Slow decay -- reduce slowFactor when not refreshed recently
@@ -657,48 +995,79 @@ function EnemyService:OnStart()
 				enemy.shieldDisableTime = 0
 			end
 
-			-- Check collision with base
-			local baseDist = (enemy.position - BASE_TARGET).Magnitude
-			if baseDist < 8 then
-				-- Enemy reached the base
-				if CombatService and CombatService.DamageBase then
-					CombatService:DamageBase(enemy.damage * hpMultiplier, enemy.enemyType)
+			-- Skip base collision for Bombers (they have detonation logic in _tickBomber)
+			if enemy.enemyType == "Bomber" then
+				-- Bomber handles its own proximity/detonation checks
+				-- Still check player collision below
+			else
+				-- Check collision with base
+				local baseDist = (enemy.position - BASE_TARGET).Magnitude
+				if baseDist < 8 then
+					-- Enemy reached the base
+					if CombatService and CombatService.DamageBase then
+						CombatService:DamageBase(enemy.damage * hpMultiplier, enemy.enemyType)
+					end
+
+					enemy.state = "dead"
+
+					if RemoteService then
+						RemoteService:FireAllClients("EnemyDied", enemy.id)
+					end
+
+					if WaveService and WaveService.NotifyEnemyDied then
+						WaveService:NotifyEnemyDied()
+					end
+
+					continue
 				end
-
-				enemy.state = "dead"
-
-				if RemoteService then
-					RemoteService:FireAllClients("EnemyDied", enemy.id)
-				end
-
-				if WaveService and WaveService.NotifyEnemyDied then
-					WaveService:NotifyEnemyDied()
-				end
-
-				continue
 			end
 
 			-- Check collision with players (5 stud radius)
-			for _, player in Players:GetPlayers() do
-				local character = player.Character
-				if character then
-					local rootPart = character:FindFirstChild("HumanoidRootPart") :: BasePart?
-					local humanoid = character:FindFirstChildOfClass("Humanoid")
-					if rootPart and humanoid and humanoid.Health > 0 then
-						local dist = (enemy.position - rootPart.Position).Magnitude
-						if dist < 5 then
-							-- Damage player on collision
-							if CombatService and CombatService.DamagePlayer then
-								CombatService:DamagePlayer(player, enemy.collisionDamage, "EnemyCollision")
-							end
+			-- Skip for Bombers (handled by detonation logic)
+			if enemy.enemyType ~= "Bomber" then
+				for _, player in Players:GetPlayers() do
+					local character = player.Character
+					if character then
+						local rootPart = character:FindFirstChild("HumanoidRootPart") :: BasePart?
+						local humanoid = character:FindFirstChildOfClass("Humanoid")
+						if rootPart and humanoid and humanoid.Health > 0 then
+							local dist = (enemy.position - rootPart.Position).Magnitude
+							if dist < 5 then
+								-- Damage player on collision
+								if CombatService and CombatService.DamagePlayer then
+									CombatService:DamagePlayer(player, enemy.collisionDamage, "EnemyCollision")
+								end
 
-							-- Push enemy back 3 studs
-							local pushDir = (enemy.position - rootPart.Position)
-							if pushDir.Magnitude > 0.01 then
-								pushDir = pushDir.Unit
-								enemy.position = enemy.position + pushDir * 3
+								-- Push enemy back 3 studs
+								local pushDir = (enemy.position - rootPart.Position)
+								if pushDir.Magnitude > 0.01 then
+									pushDir = pushDir.Unit
+									enemy.position = enemy.position + pushDir * 3
+								end
 							end
 						end
+					end
+				end
+			end
+		end
+
+		------------------------------------------------------------
+		-- Phase 6: Shield Drone aura pass (AFTER all movement ticks)
+		------------------------------------------------------------
+		_tickAuras()
+
+		------------------------------------------------------------
+		-- Phase 6: Periodic aura remote updates (throttled to 0.5s)
+		------------------------------------------------------------
+		auraUpdateAccumulator += dt
+		if auraUpdateAccumulator >= AURA_UPDATE_INTERVAL then
+			auraUpdateAccumulator = 0
+			if RemoteService then
+				for _, enemy in enemies do
+					if enemy.state == "alive" and enemy.enemyType == "ShieldDrone" and not enemy.shieldDisabled then
+						RemoteService:FireAllClients("ShieldAuraUpdate",
+							enemy.id, enemy.position,
+							GameConfig.ENEMIES.ShieldDrone.auraRadius, true)
 					end
 				end
 			end
@@ -793,9 +1162,17 @@ function EnemyService:SpawnWave(waveNumber: number)
 		directions = WaveService:GetActiveSpawnDirections(waveNumber)
 	end
 
+	-- Use composition rolling if available from WaveService
+	local rollFn: ((number) -> string)? = nil
+	if WaveService and WaveService.RollEnemyTypeForWave then
+		rollFn = function(wave: number): string
+			return WaveService:RollEnemyTypeForWave(wave)
+		end
+	end
+
 	-- Queue initial spawn group
 	local initialGroupSize = math.min(math.random(2, 4), totalWaveEnemies)
-	_queueSpawnGroup(initialGroupSize, directions)
+	_queueSpawnGroup(initialGroupSize, directions, rollFn)
 end
 
 --[[
