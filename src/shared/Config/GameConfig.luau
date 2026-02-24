@@ -332,6 +332,57 @@ GameConfig.SPAWN_POINTS = {
 GameConfig.BASE_TARGET = Vector3.new(0, 5, 60)
 
 ----------------------------------------------------------------------
+-- Phase 5: HUD & Player Interface
+----------------------------------------------------------------------
+
+GameConfig.HUD = {
+	-- HP Bars
+	HP_TWEEN_DURATION = 0.3,             -- Smooth bar animation (seconds)
+	HP_BAR_COLOR = Color3.fromRGB(0, 220, 255),  -- Cyan neon
+	HP_LOW_COLOR = Color3.fromRGB(255, 50, 50),   -- Red when low
+	HP_LOW_THRESHOLD = 0.25,             -- Below 25% = low HP warning
+
+	-- Currency
+	ODOMETER_SPEED = 5,                  -- Speed multiplier for counter animation
+	ODOMETER_DURATION = 0.5,             -- Max animation time (seconds)
+
+	-- Killfeed
+	KILLFEED_MAX_ENTRIES = 6,            -- Maximum visible killfeed entries
+	KILLFEED_DISPLAY_TIME = 5.0,         -- Seconds before entry fades
+	KILLFEED_FADE_TIME = 0.5,            -- Fade-out animation duration
+	KILLFEED_SLIDE_TIME = 0.2,           -- Slide-in animation duration
+	KILLFEED_BOSS_COLOR = Color3.fromRGB(255, 200, 0),   -- Gold for boss kills
+	KILLFEED_NORMAL_COLOR = Color3.fromRGB(255, 255, 255), -- White for normal kills
+	KILLFEED_BASE_DAMAGE_COLOR = Color3.fromRGB(255, 50, 50), -- Red for base damage
+
+	-- Scoreboard
+	SCOREBOARD_OVERLAY_TRANSPARENCY = 0.5, -- Background dimming alpha
+	SCOREBOARD_UPDATE_COOLDOWN = 1.0,    -- Min seconds between requests
+
+	-- Weapon Bar
+	WEAPON_BAR_SLOTS = 3,               -- Loadout slots visible
+	AMMO_LOW_THRESHOLD = 0.25,          -- Below 25% ammo = red text
+	RELOAD_BAR_DURATION_FALLBACK = 2.0, -- Fallback if reload time unknown
+	SLOT_HIGHLIGHT_DURATION = 0.3,      -- Slot blink on switch (seconds)
+
+	-- Wave Info
+	COUNTDOWN_FORMAT = "WAVE %d STARTS IN %d...",
+	WAVE_FORMAT = "WAVE %d / ENEMIES: %d REMAINING",
+
+	-- Display Order (stacking priority)
+	DISPLAY_ORDER_HUD = 15,
+	DISPLAY_ORDER_SCOREBOARD = 95,
+
+	-- UI Colors
+	PANEL_BG = Color3.fromRGB(20, 18, 30),      -- Dark background
+	PANEL_BORDER = Color3.fromRGB(0, 220, 255),  -- Cyan neon border
+	BORDER_THICKNESS = 2,
+	SLOT_BG = Color3.fromRGB(30, 25, 45),        -- Weapon slot background
+	SLOT_BORDER_INACTIVE = Color3.fromRGB(80, 70, 100),
+	SLOT_BORDER_ACTIVE = Color3.fromRGB(0, 220, 255),
+}
+
+----------------------------------------------------------------------
 -- Future Phase Placeholders (uncomment and fill when implementing)
 ----------------------------------------------------------------------
 

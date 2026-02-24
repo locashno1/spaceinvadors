@@ -5,8 +5,8 @@
 
 	Manages all player-facing weapon interactions: hybrid fire modes
 	(auto-fire on hold for fast weapons, single-shot on click for slow
-	weapons), weapon switching via 1-2-3 keys / scroll wheel / mobile
-	buttons, client-predicted ammo with server correction, reload input
+	weapons), weapon switching via 1-2-3 keys / mobile buttons,
+	client-predicted ammo with server correction, reload input
 	(R key + auto-reload on empty), weapon-dependent recoil camera with
 	Lerp recovery, and weapon-specific projectile visuals for all 7
 	weapon types.
@@ -156,16 +156,8 @@ function WeaponController:OnStart()
 		end
 	end)
 
-	-- Scroll wheel for cycling weapon slots
-	UserInputService.InputChanged:Connect(function(input: InputObject, gameProcessed: boolean)
-		if gameProcessed then
-			return
-		end
-		if input.UserInputType == Enum.UserInputType.MouseWheel then
-			local direction = input.Position.Z -- +1 scroll up, -1 scroll down
-			self:_cycleSlot(direction)
-		end
-	end)
+	-- NOTE: Scroll wheel is reserved for camera zoom (built-in Roblox behavior).
+	-- Weapon cycling is via 1-2-3 keys and mobile buttons only.
 
 	----------------------------------------------------------------------
 	-- Remote Event Listeners

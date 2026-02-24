@@ -227,17 +227,48 @@ Remotes.UpdateLoadout = {
 }
 
 ----------------------------------------------------------------------
--- Future Phase Placeholders (uncomment when implementing)
+-- Phase 5: HUD Remotes
 ----------------------------------------------------------------------
 
--- Phase 5: HUD Remotes
--- Remotes.UpdateHUD = {
--- 	name = "UpdateHUD",
--- 	type = "Event",
--- 	direction = "ServerToClient",
--- 	validate = nil,
--- 	cooldown = nil,
--- }
+-- Server broadcasts kill credit to all clients for killfeed display
+Remotes.KillFeedEntry = {
+	name = "KillFeedEntry",
+	type = "Event",
+	direction = "ServerToClient",
+	validate = nil,
+	cooldown = nil,
+}
+
+-- Server broadcasts base damage event for killfeed display
+Remotes.BaseDamageEntry = {
+	name = "BaseDamageEntry",
+	type = "Event",
+	direction = "ServerToClient",
+	validate = nil,
+	cooldown = nil,
+}
+
+-- Server sends per-player scoreboard data to requesting client
+Remotes.ScoreboardData = {
+	name = "ScoreboardData",
+	type = "Event",
+	direction = "ServerToClient",
+	validate = nil,
+	cooldown = nil,
+}
+
+-- Client requests current scoreboard data (on Tab press)
+Remotes.RequestScoreboard = {
+	name = "RequestScoreboard",
+	type = "Event",
+	direction = "ClientToServer",
+	validate = nil,
+	cooldown = 1.0, -- prevent spam, scoreboard data is expensive
+}
+
+----------------------------------------------------------------------
+-- Future Phase Placeholders (uncomment when implementing)
+----------------------------------------------------------------------
 
 -- Phase 7: Economy Remotes
 -- Remotes.CurrencyUpdate = {
