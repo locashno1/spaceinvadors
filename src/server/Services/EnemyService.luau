@@ -30,6 +30,7 @@ local GameConfig = require(ReplicatedStorage.Shared.Config.GameConfig)
 local RemoteService: any = nil
 local WaveService: any = nil
 local CombatService: any = nil
+local BossService: any = nil
 
 ----------------------------------------------------------------------
 -- Type Definitions
@@ -37,7 +38,7 @@ local CombatService: any = nil
 
 export type EnemyData = {
 	id: number,
-	enemyType: "Scout" | "Hunter" | "Bomber" | "ShieldDrone" | "Sprinter",
+	enemyType: "Scout" | "Hunter" | "Bomber" | "ShieldDrone" | "Sprinter" | "BossMinion",
 	position: Vector3,
 	velocity: Vector3,
 	hp: number,
@@ -702,6 +703,56 @@ local function _tickSprinter(enemy: EnemyData, dt: number)
 	end
 end
 
+----------------------------------------------------------------------
+-- Phase 6: Boss Minion Tick Function
+----------------------------------------------------------------------
+
+--[[
+	_tickBossMinion: Update BossMinion enemy movement and heal logic.
+	Moves toward BASE_TARGET like a Scout (with slight drift) at BOSS.MINION.speed.
+	While within BOSS.MINION.healRange of the boss position, heals a random
+	active weak point via BossService:HealWeakPoint().
+
+	@param enemy EnemyData
+	@param dt number -- delta time
+]]
+local function _tickBossMinion(enemy: EnemyData, dt: number)
+	local BOSS = GameConfig.BOSS
+	local minionConfig = BOSS.MINION
+
+	-- Movement: toward base target with slight drift (similar to Scout)
+	local baseDir = (BASE_TARGET - enemy.position)
+	if baseDir.Magnitude < 0.1 then
+		return
+	end
+	baseDir = baseDir.Unit
+
+	local perp = baseDir:Cross(Vector3.yAxis)
+	if perp.Magnitude < 0.01 then
+		perp = Vector3.xAxis
+	else
+		perp = perp.Unit
+	end
+
+	-- Slight drift (less than Scout)
+	local driftOffset = math.sin(os.clock() * 0.4 * 2 * math.pi + enemy.id * 2.1) * 1.5
+	local driftVector = perp * driftOffset * dt
+
+	-- Apply slow factor from Frost Ray
+	local effectiveSpeed = enemy.speed * (1 - (enemy.slowFactor or 0))
+
+	local moveVector = baseDir * effectiveSpeed * dt
+	enemy.position = enemy.position + moveVector + driftVector
+
+	-- Heal mechanic: if within healRange of boss, heal a weak point
+	if BossService and BossService.IsBossActive and BossService:IsBossActive() then
+		local dist = (enemy.position - BOSS.POSITION).Magnitude
+		if dist <= minionConfig.healRange then
+			BossService:HealWeakPoint(minionConfig.healRate * dt)
+		end
+	end
+end
+
 --[[
 	_tickAuras: Process Shield Drone aura protection for all alive enemies.
 	Called AFTER all individual enemy ticks complete.
@@ -915,6 +966,14 @@ function EnemyService:OnStart()
 		CombatService = nil
 	end
 
+	-- Phase 6: Resolve BossService for boss minion heal logic
+	ok, BossService = pcall(function()
+		return require(ServerServices:FindFirstChild("BossService"))
+	end)
+	if not ok then
+		BossService = nil
+	end
+
 	-- Main Heartbeat loop: movement tick, collision, spawn queue, position sync
 	RunService.Heartbeat:Connect(function(dt: number)
 		local now = os.clock()
@@ -979,6 +1038,8 @@ function EnemyService:OnStart()
 				_tickShieldDrone(enemy, dt)
 			elseif enemy.enemyType == "Sprinter" then
 				_tickSprinter(enemy, dt)
+			elseif enemy.enemyType == "BossMinion" then
+				_tickBossMinion(enemy, dt)
 			end
 
 			-- Phase 4: Slow decay -- reduce slowFactor when not refreshed recently
@@ -1288,6 +1349,85 @@ function EnemyService:GetEnemyById(enemyId: number): EnemyData?
 		end
 	end
 	return nil
+end
+
+----------------------------------------------------------------------
+-- Phase 6: Boss Minion API
+----------------------------------------------------------------------
+
+--[[
+	SpawnBossMinion: Spawn a BossMinion enemy at the given position.
+	BossMinions use stats from GameConfig.BOSS.MINION instead of ENEMIES table.
+	Called by BossService during Phase 2/3 minion spawn intervals.
+
+	@param position Vector3 -- spawn position (near boss)
+]]
+function EnemyService:SpawnBossMinion(position: Vector3)
+	local minionConfig = GameConfig.BOSS.MINION
+	if not minionConfig then
+		warn("[EnemyService] BOSS.MINION config not found")
+		return
+	end
+
+	local id = nextEnemyId
+	nextEnemyId += 1
+
+	local enemy: EnemyData = {
+		id = id,
+		enemyType = "BossMinion" :: "Scout" | "Hunter" | "Bomber" | "ShieldDrone" | "Sprinter" | "BossMinion",
+		position = position,
+		velocity = Vector3.zero,
+		hp = minionConfig.hp,
+		maxHp = minionConfig.hp,
+		state = "alive",
+		spawnTime = os.clock() + 1.0, -- 1s portal delay for minion spawn
+		lastAttackTime = 0,
+		targetPlayerId = nil,
+		speed = minionConfig.speed,
+		damage = minionConfig.damage,
+		collisionDamage = minionConfig.collisionDamage,
+		slowFactor = 0,
+		slowRefreshTime = 0,
+		shieldDisabled = false,
+		shieldDisableTime = 0,
+		isCharging = false,
+		chargeStartTime = 0,
+		chargeFired = false,
+		jukeTimer = 0,
+		jukeDirection = 0,
+		jukeRemaining = 0,
+		shieldedBy = nil,
+	}
+
+	table.insert(enemies, enemy)
+
+	-- Notify clients of boss minion spawn
+	if RemoteService then
+		RemoteService:FireAllClients("EnemySpawned", id, "BossMinion", position, 1.0)
+	end
+end
+
+--[[
+	KillAllBossMinions: Immediately kill all alive BossMinion enemies.
+	Called by BossService on boss defeat.
+]]
+function EnemyService:KillAllBossMinions()
+	for _, enemy in enemies do
+		if enemy.state == "alive" and enemy.enemyType == "BossMinion" then
+			enemy.state = "dead"
+			enemy.hp = 0
+
+			if RemoteService then
+				RemoteService:FireAllClients("EnemyDied", enemy.id)
+			end
+
+			-- Notify WaveService (BossMinions do NOT count toward wave enemies,
+			-- but we notify anyway for consistency)
+			if WaveService and WaveService.NotifyEnemyDied then
+				WaveService:NotifyEnemyDied()
+			end
+		end
+	end
 end
 
 --[[

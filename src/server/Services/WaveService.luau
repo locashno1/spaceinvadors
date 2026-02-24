@@ -40,6 +40,7 @@ local AudioService: any = nil
 local RemoteService: any = nil
 local EnemyService: any = nil
 local CombatService: any = nil
+local BossService: any = nil
 
 local WaveService = {}
 
@@ -243,9 +244,13 @@ local ActiveState: StateHandler = {
 		local enemyCount = _calculateEnemyCount(self._currentWave)
 
 		-- Phase 6: During boss waves, spawn 50% regular enemies (boss IS the main challenge)
-		-- Actual boss spawn will be added by Plan 02 (BossService:SpawnBoss())
 		if self._isBossWave then
 			enemyCount = math.max(2, math.floor(enemyCount * 0.5))
+
+			-- Spawn boss via BossService (Plan 02)
+			if BossService and BossService.SpawnBoss then
+				BossService:SpawnBoss(self._currentWave)
+			end
 		end
 
 		self._waveEnemiesRemaining = enemyCount
@@ -288,11 +293,28 @@ local ActiveState: StateHandler = {
 		end
 
 		-- Check if wave is complete: all enemies spawned AND all enemies dead
+		-- Phase 6: Boss waves also require boss to be defeated
 		if EnemyService and EnemyService.GetAliveCount then
 			local allSpawned = if EnemyService.AreAllSpawned then EnemyService:AreAllSpawned() else self._allEnemiesSpawned
-			if allSpawned and EnemyService:GetAliveCount() == 0 then
-				self:_transitionTo("Intermission")
-				return
+			local allEnemiesDead = allSpawned and EnemyService:GetAliveCount() == 0
+
+			if self._isBossWave then
+				-- Boss wave: requires boss defeated + all regular enemies dead
+				local bossDefeated = true
+				if BossService and BossService.IsBossActive then
+					bossDefeated = not BossService:IsBossActive()
+				end
+
+				if allEnemiesDead and bossDefeated then
+					self:_transitionTo("Intermission")
+					return
+				end
+			else
+				-- Normal wave: all enemies spawned and dead
+				if allEnemiesDead then
+					self:_transitionTo("Intermission")
+					return
+				end
 			end
 		elseif self._allEnemiesSpawned and self._waveEnemiesRemaining <= 0 then
 			-- Fallback: use internal counter if EnemyService not yet available
@@ -466,6 +488,14 @@ function WaveService:OnStart()
 		CombatService = nil
 	end
 
+	-- Phase 6: Resolve BossService for boss wave lifecycle
+	ok, BossService = pcall(function()
+		return require(ServerServices:FindFirstChild("BossService"))
+	end)
+	if not ok then
+		BossService = nil
+	end
+
 	-- Connect Heartbeat for state machine ticking
 	self._heartbeatConnection = RunService.Heartbeat:Connect(function(dt: number)
 		local handler = stateHandlers[self._state]
@@ -488,6 +518,32 @@ function WaveService:OnStart()
 				local snapshot = EnemyService:GetSnapshot()
 				if RemoteService and snapshot then
 					RemoteService:FireClient("EnemySnapshot", player, snapshot)
+				end
+			end
+
+			-- Phase 6: Send boss state snapshot for late joiners
+			if BossService and BossService.IsBossActive and BossService:IsBossActive() then
+				local bossState = BossService:GetBossState()
+				if RemoteService and bossState then
+					-- Serialize and send current boss state
+					local wpData = {}
+					for _, wp in bossState.weakPoints do
+						table.insert(wpData, {
+							id = wp.id,
+							hp = wp.hp,
+							maxHp = wp.maxHp,
+							isActive = wp.isActive,
+							offset = wp.offset,
+						})
+					end
+					RemoteService:FireClient("BossStateUpdate", player, {
+						position = bossState.position,
+						phase = bossState.phase,
+						weakPoints = wpData,
+						totalHP = bossState.totalHP,
+						maxTotalHP = bossState.maxTotalHP,
+						waveNumber = bossState.waveNumber,
+					})
 				end
 			end
 		end

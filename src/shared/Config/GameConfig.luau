@@ -174,6 +174,62 @@ GameConfig.HIGHSCORE = {
 
 GameConfig.BOSS = {
 	SPAWN_WAVE_INTERVAL = 10, -- Boss spawns every 10th wave (10, 20, 30...)
+	ENTRANCE_DURATION = 4.0,        -- seconds for warp-in entrance
+	POSITION = Vector3.new(0, 40, -180), -- boss hovers above battlefield
+
+	-- Base stats (scaled by wave/cycle)
+	BASE_TOTAL_HP = 3000,
+	HP_SCALING_PER_CYCLE = 1.5,     -- HP multiplier per boss cycle (10, 20, 30...)
+
+	-- Weak points (4 targetable locations)
+	WEAK_POINTS = {
+		{ id = 1, offset = Vector3.new(-20, 0, 0), hitRadius = 5, hpFraction = 0.25 },  -- Left engine
+		{ id = 2, offset = Vector3.new(20, 0, 0), hitRadius = 5, hpFraction = 0.25 },   -- Right engine
+		{ id = 3, offset = Vector3.new(0, 5, 5), hitRadius = 6, hpFraction = 0.30 },    -- Bridge
+		{ id = 4, offset = Vector3.new(0, -5, -5), hitRadius = 4, hpFraction = 0.20 },  -- Core (exposed Phase 3 only)
+	},
+
+	-- Phase thresholds (fraction of total HP remaining)
+	PHASE2_THRESHOLD = 0.66,
+	PHASE3_THRESHOLD = 0.33,
+
+	-- Phase 1: Turret attacks targeting random players
+	PHASE1_TURRET_DAMAGE = 15,
+	PHASE1_TURRET_INTERVAL = 2.0,
+	PHASE1_TURRET_COUNT = 2,
+	PHASE1_ACTIVE_WEAK_POINTS = {1, 2, 3},  -- Core NOT active yet
+
+	-- Phase 2: Adds spawning + missile attacks
+	PHASE2_MINION_SPAWN_INTERVAL = 8.0,
+	PHASE2_MINION_COUNT = 3,
+	PHASE2_MISSILE_DAMAGE = 25,
+	PHASE2_MISSILE_INTERVAL = 4.0,
+	PHASE2_TURRET_INTERVAL = 1.5,
+	PHASE2_TURRET_COUNT = 3,
+	PHASE2_ACTIVE_WEAK_POINTS = {1, 2, 3},
+
+	-- Phase 3: Desperate final stand -- all weak points including Core
+	PHASE3_TURRET_INTERVAL = 1.0,
+	PHASE3_TURRET_COUNT = 4,
+	PHASE3_MINION_SPAWN_INTERVAL = 5.0,
+	PHASE3_MINION_COUNT = 5,
+	PHASE3_MISSILE_INTERVAL = 3.0,
+	PHASE3_ACTIVE_WEAK_POINTS = {1, 2, 3, 4},  -- Core NOW active
+
+	-- Loot (per player, fixed regardless of team size)
+	LOOT_DOLLARS = 50,
+	LOOT_STARS = 5,
+
+	-- Boss Minion (unique boss-only enemy with heal mechanic)
+	MINION = {
+		hp = 40,
+		speed = 18,
+		damage = 10,
+		collisionDamage = 10,
+		healRate = 2,               -- HP/sec healed to a random active weak point
+		healRange = 30,             -- must be within this distance of boss to heal
+		hitRadius = 2.5,
+	},
 }
 
 GameConfig.PLAYER = {

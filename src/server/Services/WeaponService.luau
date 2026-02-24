@@ -31,6 +31,7 @@ local CombatService: any = nil
 local WaveService: any = nil
 local DataService: any = nil
 local AudioService: any = nil
+local BossService: any = nil
 
 ----------------------------------------------------------------------
 -- Type Definitions
@@ -130,6 +131,14 @@ function WeaponService:OnStart()
 	end)
 	if not ok then
 		AudioService = nil
+	end
+
+	-- Phase 6: Resolve BossService for boss weak point hit detection
+	ok, BossService = pcall(function()
+		return require(ServerServices:FindFirstChild("BossService"))
+	end)
+	if not ok then
+		BossService = nil
 	end
 
 	-- Register weapon SFX sounds with AudioService (placeholder IDs for now)
@@ -511,6 +520,22 @@ function WeaponService:_handleSingleTarget(player: Player, origin: Vector3, aimD
 		hitPoint = nearestHitPos
 	end
 
+	-- Phase 6: Boss weak point hit detection (single target -- nearest weak point along ray)
+	if BossService and BossService.IsBossActive and BossService:IsBossActive() then
+		local wpId, wpHitPos = BossService:CheckWeakPointHit(origin, aimDir, stats.range)
+		if wpId and wpHitPos then
+			BossService:DamageWeakPoint(wpId, stats.damage, player)
+			local playerStats2 = self._sessionStats[player.UserId]
+			if playerStats2 then
+				playerStats2.damage += stats.damage
+			end
+			-- Use wp hit position as visual endpoint if no enemy was hit closer
+			if not nearestEnemyId then
+				hitPoint = wpHitPos
+			end
+		end
+	end
+
 	return hitPoint
 end
 
@@ -580,6 +605,21 @@ function WeaponService:_handlePenetration(player: Player, origin: Vector3, aimDi
 
 		-- Update hit point to furthest hit for beam visual
 		hitPoint = hits[i].pos
+	end
+
+	-- Phase 6: Boss weak point hit detection (penetration -- can hit multiple weak points)
+	if BossService and BossService.IsBossActive and BossService:IsBossActive() then
+		local wpHits = BossService:CheckWeakPointsAlongRay(origin, aimDir, stats.range)
+		for _, wpHit in wpHits do
+			BossService:DamageWeakPoint(wpHit.id, stats.damage, player)
+			if playerStats then
+				playerStats.damage += stats.damage
+			end
+			-- Update hitPoint to furthest boss weak point if beyond enemy hits
+			if wpHit.dist > (if #hits > 0 then hits[math.min(maxPen, #hits)].dist else 0) then
+				hitPoint = wpHit.position
+			end
+		end
 	end
 
 	return hitPoint
@@ -675,6 +715,20 @@ function WeaponService:_handleAoE(player: Player, origin: Vector3, aimDir: Vecto
 		end
 	end
 
+	-- Phase 6: Boss weak point AoE hit detection (all weak points within explosion radius)
+	if BossService and BossService.IsBossActive and BossService:IsBossActive() then
+		local wpHits = BossService:CheckWeakPointsInRadius(impactPoint, aoeRadius)
+		for _, wpHit in wpHits do
+			local dist = (wpHit.position - impactPoint).Magnitude
+			local falloff = 1 - (dist / aoeRadius) * (1 - aoeFalloff)
+			local aoeDamage = math.floor(stats.damage * falloff)
+			BossService:DamageWeakPoint(wpHit.id, aoeDamage, player)
+			if playerStats then
+				playerStats.damage += aoeDamage
+			end
+		end
+	end
+
 	return impactPoint
 end
 
@@ -739,6 +793,17 @@ function WeaponService:_handleEMP(player: Player, origin: Vector3, aimDir: Vecto
 				if RemoteService then
 					RemoteService:FireAllClients("KillFeedEntry", player.Name, weaponDisplayName, enemyType, false)
 				end
+			end
+		end
+	end
+
+	-- Phase 6: Boss weak point EMP hit (normal damage only, no shield-disable on boss)
+	if BossService and BossService.IsBossActive and BossService:IsBossActive() then
+		local wpId, wpHitPos = BossService:CheckWeakPointHit(origin, aimDir, stats.range)
+		if wpId then
+			BossService:DamageWeakPoint(wpId, stats.damage, player)
+			if playerStats then
+				playerStats.damage += stats.damage
 			end
 		end
 	end
@@ -813,6 +878,21 @@ function WeaponService:_handleFrost(player: Player, origin: Vector3, aimDir: Vec
 		end
 
 		hitPoint = nearestHitPos
+	end
+
+	-- Phase 6: Boss weak point Frost hit (normal damage only, no slow on boss)
+	if BossService and BossService.IsBossActive and BossService:IsBossActive() then
+		local wpId, wpHitPos = BossService:CheckWeakPointHit(origin, aimDir, stats.range)
+		if wpId and wpHitPos then
+			BossService:DamageWeakPoint(wpId, stats.damage, player)
+			local playerStats2 = self._sessionStats[player.UserId]
+			if playerStats2 then
+				playerStats2.damage += stats.damage
+			end
+			if not nearestEnemyId then
+				hitPoint = wpHitPos
+			end
+		end
 	end
 
 	return hitPoint
