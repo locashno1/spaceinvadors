@@ -483,15 +483,64 @@ GameConfig.HUD = {
 }
 
 ----------------------------------------------------------------------
+-- Phase 7: Economy & Progression
+----------------------------------------------------------------------
+
+GameConfig.ECONOMY = {
+	-- Dollar earnings
+	DOLLARS_PER_KILL = 1,
+	DOLLARS_PER_BOSS_KILL = 10,
+	WAVE_BONUS_PER_SURVIVOR = 5,
+
+	-- Star drops
+	STAR_DROP_CHANCE = 0.10,
+	STAR_DROP_VALUE = 1,
+	BOSS_STAR_DROP_MIN = 3,
+	BOSS_STAR_DROP_MAX = 5,
+
+	-- Star pickup behavior
+	STAR_DESPAWN_TIME = 35,
+	STAR_MAGNET_RADIUS = 12,
+	STAR_MAGNET_SPEED = 40,
+	MAX_ACTIVE_STARS = 50,
+
+	-- Weapon prices (Dollars) -- first weapon affordable at wave 3
+	WEAPON_PRICES = {
+		LaserPistol = 0,
+		PlasmaRifle = 25,
+		FrostRay = 40,
+		GatlingLaser = 50,
+		EMPBlaster = 60,
+		RocketLauncher = 75,
+		Railgun = 100,
+	},
+
+	-- Upgrade costs per tier (Dollars) -- escalating per user decision
+	UPGRADE_COSTS = {
+		TIER_1 = 30,
+		TIER_2 = 80,
+		TIER_3 = 200,
+	},
+
+	-- Upgrade multipliers per tier
+	UPGRADE_MULTIPLIERS = {
+		DAMAGE_PER_TIER = 0.20,
+		FIRE_RATE_PER_TIER = 0.20,
+		RANGE_PER_TIER = 0.30,
+	},
+
+	-- Upgrade limits
+	MAX_UPGRADE_TIER = 3,
+
+	-- Shop
+	SHOP_PROXIMITY_DISTANCE = 10,
+}
+
+----------------------------------------------------------------------
 -- Future Phase Placeholders (uncomment and fill when implementing)
 ----------------------------------------------------------------------
 
 -- Phase 4: Weapon Stats (ACTIVE -- see WEAPONS table above)
-
--- Phase 7: Economy Rates
--- GameConfig.DOLLARS_PER_KILL = 10           -- Base dollars per enemy kill
--- GameConfig.STARS_DROP_CHANCE = 0.05         -- 5% chance per kill
--- GameConfig.UPGRADE_COSTS = { 100, 300, 600 } -- Cost per tier (1, 2, 3)
 
 -- Phase 8: Multiplayer Scaling
 -- GameConfig.ENEMY_PLAYER_SCALING = 0.3      -- +30% enemies per additional player

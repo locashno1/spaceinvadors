@@ -28,6 +28,13 @@ Validators.isWeaponId = t.union(
 -- Loadout slot validator (1-3)
 Validators.isLoadoutSlot = t.numberConstrained(1, 3)
 
+-- Upgrade stat name validator (damage, fireRate, range)
+Validators.isUpgradeStatName = t.union(
+	t.literal("damage"),
+	t.literal("fireRate"),
+	t.literal("range")
+)
+
 -- Currency type validator
 Validators.isCurrencyType = t.union(t.literal("dollars"), t.literal("stars"), t.literal("xp"))
 

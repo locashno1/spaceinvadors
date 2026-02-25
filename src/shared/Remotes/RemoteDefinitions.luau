@@ -334,17 +334,66 @@ Remotes.BossDefeated = {
 }
 
 ----------------------------------------------------------------------
--- Future Phase Placeholders (uncomment when implementing)
+-- Phase 7: Economy Remotes
 ----------------------------------------------------------------------
 
--- Phase 7: Economy Remotes
--- Remotes.CurrencyUpdate = {
--- 	name = "CurrencyUpdate",
--- 	type = "Event",
--- 	direction = "ServerToClient",
--- 	validate = nil,
--- 	cooldown = nil,
--- }
+-- Server sends currency balance update to a player
+Remotes.CurrencyUpdate = {
+	name = "CurrencyUpdate",
+	type = "Event",
+	direction = "ServerToClient",
+	validate = nil,
+	cooldown = nil,
+}
+
+-- Server sends shop data to a player (opens shop UI)
+Remotes.OpenShop = {
+	name = "OpenShop",
+	type = "Event",
+	direction = "ServerToClient",
+	validate = nil,
+	cooldown = nil,
+}
+
+-- Client requests to purchase a weapon
+Remotes.PurchaseWeapon = {
+	name = "PurchaseWeapon",
+	type = "Event",
+	direction = "ClientToServer",
+	validate = t.tuple(Validators.isWeaponId),
+	cooldown = 0.5,
+}
+
+-- Client requests to purchase an upgrade for a weapon stat
+Remotes.PurchaseUpgrade = {
+	name = "PurchaseUpgrade",
+	type = "Event",
+	direction = "ClientToServer",
+	validate = t.tuple(Validators.isWeaponId, t.string),
+	cooldown = 0.5,
+}
+
+-- Server sends purchase result feedback to a player
+Remotes.PurchaseResult = {
+	name = "PurchaseResult",
+	type = "Event",
+	direction = "ServerToClient",
+	validate = nil,
+	cooldown = nil,
+}
+
+-- Server notifies a player of star collection
+Remotes.StarCollected = {
+	name = "StarCollected",
+	type = "Event",
+	direction = "ServerToClient",
+	validate = nil,
+	cooldown = nil,
+}
+
+----------------------------------------------------------------------
+-- Future Phase Placeholders (uncomment when implementing)
+----------------------------------------------------------------------
 
 -- Phase 10: Settings Remotes
 -- Remotes.UpdateSettings = {
