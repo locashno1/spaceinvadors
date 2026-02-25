@@ -54,9 +54,9 @@ Requirements for initial release. Each maps to roadmap phases.
 - [x] **ECON-01**: Player earns 1 Dollar per alien kill (last-hit credit)
 - [x] **ECON-02**: Boss kills award 10 Dollars to the killing player
 - [x] **ECON-03**: Wave completion bonus: 5 Dollars per surviving player
-- [ ] **ECON-04**: Stars drop from destroyed aliens (10% chance) as glowing collectibles on the field
-- [ ] **ECON-05**: Boss aliens guarantee 3-5 Star drops
-- [ ] **ECON-06**: Stars are first-come-first-serve pickups -- any player can collect them
+- [x] **ECON-04**: Stars drop from destroyed aliens (10% chance) as glowing collectibles on the field
+- [x] **ECON-05**: Boss aliens guarantee 3-5 Star drops
+- [x] **ECON-06**: Stars are first-come-first-serve pickups -- any player can collect them
 - [x] **ECON-07**: Dollar and Star balances persist across sessions
 - [ ] **ECON-08**: Weapon Shop NPC sells weapons and upgrades for Dollars
 - [x] **ECON-09**: Economy model with currency sinks to prevent hyperinflation at high waves
@@ -215,9 +215,9 @@ Which phases cover which requirements. Updated during roadmap creation.
 | ECON-01 | Phase 7 | Complete |
 | ECON-02 | Phase 7 | Complete |
 | ECON-03 | Phase 7 | Complete |
-| ECON-04 | Phase 7 | Pending |
-| ECON-05 | Phase 7 | Pending |
-| ECON-06 | Phase 7 | Pending |
+| ECON-04 | Phase 7 | Complete |
+| ECON-05 | Phase 7 | Complete |
+| ECON-06 | Phase 7 | Complete |
 | ECON-07 | Phase 7 | Complete |
 | ECON-08 | Phase 7 | Pending |
 | ECON-09 | Phase 7 | Complete |
