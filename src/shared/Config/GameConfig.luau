@@ -610,6 +610,20 @@ GameConfig.MULTIPLAYER = {
 		ENTRY_EXPIRATION = 120,        -- seconds before stale entries auto-clean
 		REFRESH_INTERVAL = 30,         -- seconds between heartbeat entry refresh
 	},
+
+	-- 7. Teleport retry constants
+	TELEPORT = {
+		RETRY_ATTEMPTS = 5,
+		RETRY_DELAY = 1,               -- seconds between retries
+		FLOOD_DELAY = 15,              -- seconds for flood errors
+		PROFILE_RELEASE_DELAY = 0.5,   -- seconds after EndSession before teleport
+	},
+
+	-- 8. Bot combat constants
+	BOT = {
+		FIRE_INTERVAL = 0.3,           -- seconds between bot shots
+		DAMAGE = 10,                   -- damage per bot shot (Laser Pistol equivalent)
+	},
 }
 
 ----------------------------------------------------------------------
