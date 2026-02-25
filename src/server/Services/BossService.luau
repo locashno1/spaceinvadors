@@ -527,6 +527,18 @@ function BossService:_defeatBoss()
 		end
 	end
 
+	-- Phase 7: Spawn guaranteed Star pickups around boss position
+	if EconomyService and EconomyService.SpawnStarPickup then
+		local starCount = math.random(
+			GameConfig.ECONOMY.BOSS_STAR_DROP_MIN,
+			GameConfig.ECONOMY.BOSS_STAR_DROP_MAX
+		)
+		local bossPos = boss.position
+		for _ = 1, starCount do
+			EconomyService:SpawnStarPickup(bossPos, GameConfig.ECONOMY.STAR_DROP_VALUE)
+		end
+	end
+
 	-- Fire defeat remote to all clients
 	if RemoteService then
 		RemoteService:FireAllClients("BossDefeated", boss.position, BOSS.LOOT_DOLLARS, BOSS.LOOT_STARS)

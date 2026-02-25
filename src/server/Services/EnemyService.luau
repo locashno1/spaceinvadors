@@ -31,6 +31,7 @@ local RemoteService: any = nil
 local WaveService: any = nil
 local CombatService: any = nil
 local BossService: any = nil
+local EconomyService: any = nil
 
 ----------------------------------------------------------------------
 -- Type Definitions
@@ -859,6 +860,17 @@ function EnemyService:DamageEnemy(enemyId: number, damage: number, sourcePositio
 					WaveService:NotifyEnemyDied()
 				end
 
+				-- Phase 7: Star drop roll (10% chance per alien kill)
+				-- Only for regular enemies (not BossMinions, not base-collision deaths)
+				if enemy.enemyType ~= "BossMinion" and EconomyService and EconomyService.SpawnStarPickup then
+					if math.random() <= GameConfig.ECONOMY.STAR_DROP_CHANCE then
+						EconomyService:SpawnStarPickup(
+							enemy.position,
+							GameConfig.ECONOMY.STAR_DROP_VALUE
+						)
+					end
+				end
+
 				return true
 			end
 
@@ -972,6 +984,14 @@ function EnemyService:OnStart()
 	end)
 	if not ok then
 		BossService = nil
+	end
+
+	-- Phase 7: Resolve EconomyService for Star drop spawning on enemy death
+	ok, EconomyService = pcall(function()
+		return require(ServerServices:FindFirstChild("EconomyService"))
+	end)
+	if not ok then
+		EconomyService = nil
 	end
 
 	-- Main Heartbeat loop: movement tick, collision, spawn queue, position sync
