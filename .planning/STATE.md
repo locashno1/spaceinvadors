@@ -19,9 +19,9 @@ Progress: [########..] 87%
 ## Performance Metrics
 
 **Velocity:**
-- Total plans completed: 20
+- Total plans completed: 21
 - Average duration: 6 min
-- Total execution time: 2.0 hours
+- Total execution time: 2.1 hours
 
 **By Phase:**
 
@@ -35,7 +35,7 @@ Progress: [########..] 87%
 | 06-enemy-variety-bosses | 2 | 31 min | 16 min |
 
 **Recent Trend:**
-- Last 5 plans: 07-01 (7 min), 07-02 (5 min), 07-03 (6 min), 08-01 (7 min)
+- Last 5 plans: 07-02 (5 min), 07-03 (6 min), 08-01 (7 min), 08-02 (7 min)
 - Trend: Consistent fast execution (6 min avg)
 
 *Updated after each plan completion*
@@ -45,6 +45,7 @@ Progress: [########..] 87%
 | Phase 07 P02 | 5 min | 2 tasks | 3 files |
 | Phase 07 P03 | 6 min | 2 tasks | 5 files |
 | Phase 08 P01 | 7 min | 2 tasks | 6 files |
+| Phase 08 P02 | 7 min | 2 tasks | 6 files |
 
 ## Accumulated Context
 
@@ -152,6 +153,11 @@ Recent decisions affecting current work:
 - 08-01: "all_shielded" modifier uses virtual shield source (id=-1) to bypass drone-based aura logic
 - 08-01: Endlos milestone rewards increment per milestone: dollars 20+10n, stars 2+1n
 - 08-01: Intermission duration has 10s floor after mode multiplier to prevent zero-length breaks
+- 08-02: CombatService ForceField guard prevents false damage notifications during mid-join protection
+- 08-02: Bot AI intentionally simple: stand in place, face nearest enemy, deal fixed damage (no pathfinding/movement)
+- 08-02: Server role detection via PrivateServerId: reserved servers (PrivateServerId ~= "" and PrivateServerOwnerId == 0) are game servers
+- 08-02: Lobby merge polling at 5s intervals balances responsiveness with MemoryStore rate limits
+- 08-02: Profile release 0.5s before teleport prevents session lock conflicts on destination server
 
 ### Pending Todos
 
@@ -164,5 +170,5 @@ None yet.
 ## Session Continuity
 
 Last session: 2026-02-25
-Stopped at: Completed 08-01-PLAN.md
-Resume file: .planning/phases/08-multiplayer-lobby/08-01-SUMMARY.md
+Stopped at: Completed 08-02-PLAN.md
+Resume file: .planning/phases/08-multiplayer-lobby/08-02-SUMMARY.md
