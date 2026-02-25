@@ -31,6 +31,7 @@ local RemoteService: any = nil
 local EnemyService: any = nil
 local CombatService: any = nil
 local DataService: any = nil
+local EconomyService: any = nil
 
 ----------------------------------------------------------------------
 -- Type Definitions
@@ -512,17 +513,15 @@ function BossService:_defeatBoss()
 		EnemyService:KillAllBossMinions()
 	end
 
-	-- Distribute loot to each alive player
+	-- Phase 7: Distribute loot via EconomyService (sole currency gateway)
 	for _, player in Players:GetPlayers() do
 		local character = player.Character
 		if character then
 			local humanoid = character:FindFirstChildOfClass("Humanoid")
 			if humanoid and humanoid.Health > 0 then
-				if DataService and DataService.UpdateData then
-					DataService:UpdateData(player, function(data)
-						data.dollars = (data.dollars or 0) + BOSS.LOOT_DOLLARS
-						data.stars = (data.stars or 0) + BOSS.LOOT_STARS
-					end)
+				if EconomyService then
+					EconomyService:AwardDollars(player, BOSS.LOOT_DOLLARS, "BossLoot")
+					EconomyService:AwardStars(player, BOSS.LOOT_STARS, "BossLoot")
 				end
 			end
 		end
@@ -666,6 +665,14 @@ function BossService:OnStart()
 	end)
 	if not ok then
 		DataService = nil
+	end
+
+	-- Phase 7: Resolve EconomyService for loot distribution
+	ok, EconomyService = pcall(function()
+		return require(ServerServices:FindFirstChild("EconomyService"))
+	end)
+	if not ok then
+		EconomyService = nil
 	end
 
 	-- Connect Heartbeat for boss tick

@@ -41,6 +41,7 @@ local RemoteService: any = nil
 local EnemyService: any = nil
 local CombatService: any = nil
 local BossService: any = nil
+local EconomyService: any = nil
 
 local WaveService = {}
 
@@ -337,6 +338,17 @@ local IntermissionState: StateHandler = {
 			self._waveTrove = nil
 		end
 
+		-- Phase 7: Award wave completion bonus to all surviving players
+		if EconomyService then
+			for _, player in Players:GetPlayers() do
+				local character = player.Character
+				local humanoid = character and character:FindFirstChildOfClass("Humanoid")
+				if humanoid and humanoid.Health > 0 then
+					EconomyService:AwardDollars(player, GameConfig.ECONOMY.WAVE_BONUS_PER_SURVIVOR, "WaveBonus")
+				end
+			end
+		end
+
 		-- Switch to calm music
 		if AudioService then
 			AudioService:SetMusicState("calm")
@@ -494,6 +506,14 @@ function WaveService:OnStart()
 	end)
 	if not ok then
 		BossService = nil
+	end
+
+	-- Phase 7: Resolve EconomyService for wave completion bonus
+	ok, EconomyService = pcall(function()
+		return require(ServerServices:FindFirstChild("EconomyService"))
+	end)
+	if not ok then
+		EconomyService = nil
 	end
 
 	-- Connect Heartbeat for state machine ticking

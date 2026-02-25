@@ -32,6 +32,7 @@ local WaveService: any = nil
 local DataService: any = nil
 local AudioService: any = nil
 local BossService: any = nil
+local EconomyService: any = nil
 
 ----------------------------------------------------------------------
 -- Type Definitions
@@ -139,6 +140,14 @@ function WeaponService:OnStart()
 	end)
 	if not ok then
 		BossService = nil
+	end
+
+	-- Phase 7: Resolve EconomyService for dollar awards on kills
+	ok, EconomyService = pcall(function()
+		return require(ServerServices:FindFirstChild("EconomyService"))
+	end)
+	if not ok then
+		EconomyService = nil
 	end
 
 	-- Register weapon SFX sounds with AudioService (placeholder IDs for now)
@@ -329,6 +338,82 @@ function WeaponService:_cleanupPlayer(player: Player)
 end
 
 ----------------------------------------------------------------------
+-- Phase 7: Effective Stats (applies upgrade multipliers)
+----------------------------------------------------------------------
+
+--[[
+	_getEffectiveStats: Get weapon stats with upgrade multipliers applied.
+	Reads base stats from GameConfig.WEAPONS, then applies per-stat upgrade
+	multipliers from the player's weapon entry in DataService.
+
+	Damage: base * (1 + damageUpgrade * DAMAGE_PER_TIER)
+	FireRate: base * (1 - fireRateUpgrade * FIRE_RATE_PER_TIER)  -- lower = faster
+	Range: base * (1 + rangeUpgrade * RANGE_PER_TIER)
+	Magazine/reload stay at base values (not upgraded).
+
+	@param player Player
+	@param weaponId string
+	@return table -- effective stats table (copy with upgraded values)
+]]
+function WeaponService:_getEffectiveStats(player: Player, weaponId: string): any
+	local baseStats = GameConfig.WEAPONS[weaponId]
+	if not baseStats then
+		return nil
+	end
+
+	-- Start with a shallow copy of base stats
+	local effective = {}
+	for k, v in baseStats do
+		effective[k] = v
+	end
+
+	-- Look up player's weapon entry for upgrade tiers
+	if not DataService then
+		return effective
+	end
+
+	local data = DataService:GetData(player)
+	if not data or not data.weapons then
+		return effective
+	end
+
+	local weaponEntry = nil
+	for _, entry in data.weapons do
+		if entry.weaponId == weaponId then
+			weaponEntry = entry
+			break
+		end
+	end
+
+	if not weaponEntry then
+		return effective -- Player doesn't own this weapon (shouldn't happen), return base
+	end
+
+	-- Apply upgrade multipliers
+	local MULT = GameConfig.ECONOMY.UPGRADE_MULTIPLIERS
+	local damageUpgrade = weaponEntry.damageUpgrade or 0
+	local fireRateUpgrade = weaponEntry.fireRateUpgrade or 0
+	local rangeUpgrade = weaponEntry.rangeUpgrade or 0
+
+	if damageUpgrade > 0 then
+		effective.damage = baseStats.damage * (1 + damageUpgrade * MULT.DAMAGE_PER_TIER)
+		effective.damage = math.floor(effective.damage + 0.5) -- round to nearest integer
+	end
+
+	if fireRateUpgrade > 0 then
+		-- Fire rate decreases (shorter interval = faster firing)
+		effective.fireRate = baseStats.fireRate * (1 - fireRateUpgrade * MULT.FIRE_RATE_PER_TIER)
+		effective.fireRate = math.max(0.02, effective.fireRate) -- floor at 20ms
+	end
+
+	if rangeUpgrade > 0 then
+		effective.range = baseStats.range * (1 + rangeUpgrade * MULT.RANGE_PER_TIER)
+	end
+
+	return effective
+end
+
+----------------------------------------------------------------------
 -- Fire Dispatch (HandleFire)
 ----------------------------------------------------------------------
 
@@ -374,18 +459,19 @@ function WeaponService:HandleFire(player: Player, aimDirection: Vector3)
 		return -- Empty slot
 	end
 
-	local stats = GameConfig.WEAPONS[weaponId]
+	-- Phase 7: Use effective stats (with upgrade multipliers) instead of base GameConfig
+	local stats = self:_getEffectiveStats(player, weaponId)
 	if not stats then
 		return
 	end
 
-	-- Validate fire rate
+	-- Validate fire rate (effective, affected by fire rate upgrades)
 	local now = os.clock()
 	if (now - state.lastFireTime) < stats.fireRate then
 		return -- Too fast, silently reject
 	end
 
-	-- Validate ammo
+	-- Validate ammo (magazine size stays at base, not upgraded)
 	local slotAmmo = state.slotAmmo[state.equippedSlot]
 	if not slotAmmo or slotAmmo.currentAmmo <= 0 then
 		return -- No ammo
@@ -399,7 +485,7 @@ function WeaponService:HandleFire(player: Player, aimDirection: Vector3)
 	local origin = rootPart.Position
 	local aimDir = aimDirection.Unit
 
-	-- Dispatch to weapon-specific handler based on hitType
+	-- Dispatch to weapon-specific handler based on hitType (uses effective stats for damage/range)
 	local hitPoint: Vector3 = origin + aimDir * stats.range
 	local hitType = stats.hitType
 
@@ -420,9 +506,11 @@ function WeaponService:HandleFire(player: Player, aimDirection: Vector3)
 		RemoteService:FireAllClients("WeaponFired", player, weaponId, origin, aimDir, hitPoint)
 	end
 
-	-- Send authoritative ammo count to firing player
+	-- Send authoritative ammo count to firing player (base magazineSize used here)
+	local baseStats = GameConfig.WEAPONS[weaponId]
+	local baseMagazineSize = if baseStats then baseStats.magazineSize else 0
 	if RemoteService then
-		RemoteService:FireClient("AmmoUpdate", player, slotAmmo.currentAmmo, stats.magazineSize)
+		RemoteService:FireClient("AmmoUpdate", player, slotAmmo.currentAmmo, baseMagazineSize)
 	end
 
 	-- Play weapon fire sound (placeholder-guarded in AudioService)
@@ -508,6 +596,10 @@ function WeaponService:_handleSingleTarget(player: Player, origin: Vector3, aimD
 		if killed then
 			if playerStats then
 				playerStats.kills += 1
+			end
+			-- Phase 7: Award dollars for kill
+			if EconomyService then
+				EconomyService:AwardDollars(player, GameConfig.ECONOMY.DOLLARS_PER_KILL, "Kill")
 			end
 			local enemyData = EnemyService:GetEnemyById(nearestEnemyId)
 			local enemyType = if enemyData then enemyData.enemyType else "Unknown"
@@ -596,6 +688,10 @@ function WeaponService:_handlePenetration(player: Player, origin: Vector3, aimDi
 			if playerStats then
 				playerStats.kills += 1
 			end
+			-- Phase 7: Award dollars for kill
+			if EconomyService then
+				EconomyService:AwardDollars(player, GameConfig.ECONOMY.DOLLARS_PER_KILL, "Kill")
+			end
 			local enemyData = EnemyService:GetEnemyById(hits[i].id)
 			local enemyType = if enemyData then enemyData.enemyType else "Unknown"
 			if RemoteService then
@@ -678,6 +774,10 @@ function WeaponService:_handleAoE(player: Player, origin: Vector3, aimDir: Vecto
 			if playerStats then
 				playerStats.kills += 1
 			end
+			-- Phase 7: Award dollars for kill
+			if EconomyService then
+				EconomyService:AwardDollars(player, GameConfig.ECONOMY.DOLLARS_PER_KILL, "Kill")
+			end
 			local enemyData = EnemyService:GetEnemyById(directHitId)
 			local enemyType = if enemyData then enemyData.enemyType else "Unknown"
 			if RemoteService then
@@ -704,6 +804,10 @@ function WeaponService:_handleAoE(player: Player, origin: Vector3, aimDir: Vecto
 				if killed then
 					if playerStats then
 						playerStats.kills += 1
+					end
+					-- Phase 7: Award dollars for kill
+					if EconomyService then
+						EconomyService:AwardDollars(player, GameConfig.ECONOMY.DOLLARS_PER_KILL, "Kill")
 					end
 					local enemyData = EnemyService:GetEnemyById(enemy.id)
 					local enemyType = if enemyData then enemyData.enemyType else "Unknown"
@@ -788,6 +892,10 @@ function WeaponService:_handleEMP(player: Player, origin: Vector3, aimDir: Vecto
 				if playerStats then
 					playerStats.kills += 1
 				end
+				-- Phase 7: Award dollars for kill
+				if EconomyService then
+					EconomyService:AwardDollars(player, GameConfig.ECONOMY.DOLLARS_PER_KILL, "Kill")
+				end
 				local enemyData = EnemyService:GetEnemyById(enemy.id)
 				local enemyType = if enemyData then enemyData.enemyType else "Unknown"
 				if RemoteService then
@@ -869,6 +977,10 @@ function WeaponService:_handleFrost(player: Player, origin: Vector3, aimDir: Vec
 			if playerStats then
 				playerStats.kills += 1
 			end
+			-- Phase 7: Award dollars for kill
+			if EconomyService then
+				EconomyService:AwardDollars(player, GameConfig.ECONOMY.DOLLARS_PER_KILL, "Kill")
+			end
 			local enemyData = EnemyService:GetEnemyById(nearestEnemyId)
 			local enemyType = if enemyData then enemyData.enemyType else "Unknown"
 			local weaponDisplayName = stats.displayName or self:GetEquippedWeaponId(player) or "Unknown"
@@ -925,6 +1037,7 @@ function WeaponService:HandleReload(player: Player)
 		return
 	end
 
+	-- Phase 7: Use base stats for magazine size and reload time (not upgraded)
 	local stats = GameConfig.WEAPONS[weaponId]
 	if not stats then
 		return
@@ -935,7 +1048,7 @@ function WeaponService:HandleReload(player: Player)
 		return
 	end
 
-	-- Already full
+	-- Already full (magazine size stays at base, not upgraded)
 	if slotAmmo.currentAmmo >= stats.magazineSize then
 		return
 	end
