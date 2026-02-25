@@ -56,6 +56,7 @@ HUDController._killfeedContainer = nil :: Frame?
 HUDController._scoreboardGui = nil :: ScreenGui?
 HUDController._scoreboardFrame = nil :: Frame?
 HUDController._scoreboardContent = nil :: Frame?
+HUDController._notificationContainer = nil :: Frame?
 
 ----------------------------------------------------------------------
 -- State tracking
@@ -117,6 +118,7 @@ function HUDController:OnInit()
 	self:_createWeaponBarSection()
 	self:_createKillfeedSection()
 	self:_createScoreboardSection()
+	self:_createNotificationSection()
 end
 
 --[[
@@ -724,6 +726,35 @@ function HUDController:_createScoreboardSection()
 	self._scoreboardContent = contentArea
 end
 
+--[[
+	_createNotificationSection: Left-side notification stack for multiplayer events.
+	Notifications slide in from the left and auto-fade after 5 seconds.
+	Supports: player join/leave, Endlos milestones, wave modifiers.
+]]
+function HUDController:_createNotificationSection()
+	local gui = self._hudGui
+	if not gui then
+		return
+	end
+
+	local container = Instance.new("Frame")
+	container.Name = "Notifications"
+	container.Position = UDim2.new(0.02, 0, 0.15, 0)
+	container.Size = UDim2.new(0.3, 0, 0.4, 0)
+	container.BackgroundTransparency = 1
+	container.BorderSizePixel = 0
+	container.Parent = gui
+
+	local layout = Instance.new("UIListLayout")
+	layout.FillDirection = Enum.FillDirection.Vertical
+	layout.VerticalAlignment = Enum.VerticalAlignment.Top
+	layout.SortOrder = Enum.SortOrder.LayoutOrder
+	layout.Padding = UDim.new(0, 4)
+	layout.Parent = container
+
+	self._notificationContainer = container
+end
+
 ----------------------------------------------------------------------
 -- Remote Connections
 ----------------------------------------------------------------------
@@ -933,6 +964,60 @@ function HUDController:_connectRemotes()
 				self._scoreboardGui.Enabled = false
 			end
 		end
+	end)
+
+	-- 15. PlayerJoinedNotice -- show join notification
+	local playerJoinedRemote = Net:RemoteEvent("PlayerJoinedNotice")
+	playerJoinedRemote.OnClientEvent:Connect(function(playerName: string)
+		self:_showNotification(
+			playerName .. " joined the game!",
+			Color3.fromRGB(0, 220, 255), -- Cyan
+			"slide"
+		)
+	end)
+
+	-- 16. PlayerLeftNotice -- show leave notification with status
+	local playerLeftRemote = Net:RemoteEvent("PlayerLeftNotice")
+	playerLeftRemote.OnClientEvent:Connect(function(playerName: string, status: string)
+		if status == "bot_active" then
+			self:_showNotification(
+				playerName .. " left -- bot replacing for 30s",
+				Color3.fromRGB(255, 200, 0), -- Yellow
+				"slide"
+			)
+		elseif status == "bot_removed" then
+			self:_showNotification(
+				playerName .. "'s bot has been removed",
+				Color3.fromRGB(150, 145, 140), -- Gray
+				"slide"
+			)
+		else
+			self:_showNotification(
+				playerName .. " left the game",
+				Color3.fromRGB(255, 200, 0), -- Yellow
+				"slide"
+			)
+		end
+	end)
+
+	-- 17. EndlosMilestone -- show milestone celebration
+	local endlosMilestoneRemote = Net:RemoteEvent("EndlosMilestone")
+	endlosMilestoneRemote.OnClientEvent:Connect(function(waveNumber: number, dollarBonus: number, starBonus: number)
+		self:_showNotification(
+			"MILESTONE WAVE " .. tostring(waveNumber) .. "! +" .. tostring(dollarBonus) .. " Dollars, +" .. tostring(starBonus) .. " Stars",
+			Color3.fromRGB(255, 200, 0), -- Gold
+			"pulse"
+		)
+	end)
+
+	-- 18. WaveModifierActive -- show wave modifier warning
+	local waveModifierRemote = Net:RemoteEvent("WaveModifierActive")
+	waveModifierRemote.OnClientEvent:Connect(function(modifierName: string)
+		self:_showNotification(
+			"MODIFIER: " .. string.upper(modifierName) .. "!",
+			Color3.fromRGB(255, 50, 50), -- Red warning
+			"pulse"
+		)
 	end)
 end
 
@@ -1337,6 +1422,100 @@ function HUDController:_pulseCurrencyLabel(label: TextLabel, pulseColor: Color3)
 	TweenService:Create(label, tweenInfo, {
 		TextColor3 = originalColor,
 	}):Play()
+end
+
+----------------------------------------------------------------------
+-- Multiplayer Notification Display
+----------------------------------------------------------------------
+
+--[[
+	_showNotification: Display a notification message with slide-in animation
+	and auto-fade after 5 seconds. Supports "slide" and "pulse" styles.
+	Maximum 5 visible notifications at once (oldest removed if exceeded).
+
+	@param text string -- notification message
+	@param color Color3 -- text color
+	@param style string -- "slide" for standard, "pulse" for milestone/warning
+]]
+function HUDController:_showNotification(text: string, color: Color3, style: string)
+	local container = self._notificationContainer
+	if not container then
+		return
+	end
+
+	local entry = Instance.new("TextLabel")
+	entry.Name = "Notification"
+	entry.Size = UDim2.new(1, 0, 0, 26)
+	entry.BackgroundColor3 = Color3.fromRGB(10, 8, 15)
+	entry.BackgroundTransparency = 0.5
+	entry.Text = text
+	entry.TextColor3 = color
+	entry.Font = Enum.Font.Code
+	entry.TextSize = 14
+	entry.TextXAlignment = Enum.TextXAlignment.Left
+	entry.LayoutOrder = -math.floor(os.clock() * 1000) -- Newest on top
+	entry.TextTransparency = 0
+	entry.Parent = container
+
+	local padding = Instance.new("UIPadding")
+	padding.PaddingLeft = UDim.new(0, 6)
+	padding.Parent = entry
+
+	local corner = Instance.new("UICorner")
+	corner.CornerRadius = UDim.new(0, 4)
+	corner.Parent = entry
+
+	-- Slide-in animation from the left
+	entry.Position = UDim2.new(-0.5, 0, 0, 0)
+	TweenService:Create(entry, TweenInfo.new(0.3, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), {
+		Position = UDim2.new(0, 0, 0, 0),
+	}):Play()
+
+	-- Pulse effect for milestone/warning notifications
+	if style == "pulse" then
+		-- Brief scale pulse via TextSize
+		entry.TextSize = 18
+		task.delay(0.15, function()
+			if entry and entry.Parent then
+				TweenService:Create(entry, TweenInfo.new(0.3, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), {
+					TextSize = 14,
+				} :: any):Play()
+			end
+		end)
+	end
+
+	-- Auto-fade after 5 seconds
+	task.delay(5, function()
+		if entry and entry.Parent then
+			TweenService:Create(entry, TweenInfo.new(0.5, Enum.EasingStyle.Linear), {
+				TextTransparency = 1,
+				BackgroundTransparency = 1,
+			}):Play()
+			task.delay(0.6, function()
+				if entry and entry.Parent then
+					entry:Destroy()
+				end
+			end)
+		end
+	end)
+
+	-- Limit notifications: maximum 5 visible
+	local children = container:GetChildren()
+	local notifications: { TextLabel } = {}
+	for _, child in children do
+		if child:IsA("TextLabel") then
+			table.insert(notifications, child :: TextLabel)
+		end
+	end
+
+	if #notifications > 5 then
+		-- Sort by LayoutOrder: oldest has highest (least negative) LayoutOrder
+		table.sort(notifications, function(a: TextLabel, b: TextLabel)
+			return a.LayoutOrder > b.LayoutOrder
+		end)
+		-- Destroy the oldest
+		notifications[1]:Destroy()
+	end
 end
 
 return HUDController
