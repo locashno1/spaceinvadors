@@ -47,7 +47,7 @@ Requirements for initial release. Each maps to roadmap phases.
 - [x] **WEAP-08**: Player aims and shoots manually in 3D with equipped weapon
 - [x] **WEAP-09**: Hit detection via server-authoritative raycasting (client sends aim direction, server validates)
 - [x] **WEAP-10**: Each weapon upgradeable: damage +20%, fire rate +20%, range +30% -- max 3 tiers each
-- [ ] **WEAP-11**: Weapon upgrades purchased with Dollars at the Weapon Shop
+- [x] **WEAP-11**: Weapon upgrades purchased with Dollars at the Weapon Shop
 
 ### Economy
 
@@ -58,7 +58,7 @@ Requirements for initial release. Each maps to roadmap phases.
 - [x] **ECON-05**: Boss aliens guarantee 3-5 Star drops
 - [x] **ECON-06**: Stars are first-come-first-serve pickups -- any player can collect them
 - [x] **ECON-07**: Dollar and Star balances persist across sessions
-- [ ] **ECON-08**: Weapon Shop NPC sells weapons and upgrades for Dollars
+- [x] **ECON-08**: Weapon Shop NPC sells weapons and upgrades for Dollars
 - [x] **ECON-09**: Economy model with currency sinks to prevent hyperinflation at high waves
 
 ### Multiplayer & Lobby
@@ -219,10 +219,10 @@ Which phases cover which requirements. Updated during roadmap creation.
 | ECON-05 | Phase 7 | Complete |
 | ECON-06 | Phase 7 | Complete |
 | ECON-07 | Phase 7 | Complete |
-| ECON-08 | Phase 7 | Pending |
+| ECON-08 | Phase 7 | Complete |
 | ECON-09 | Phase 7 | Complete |
 | WEAP-10 | Phase 7 | Complete |
-| WEAP-11 | Phase 7 | Pending |
+| WEAP-11 | Phase 7 | Complete |
 | MULT-01 | Phase 8 | Pending |
 | MULT-02 | Phase 8 | Pending |
 | MULT-03 | Phase 8 | Pending |

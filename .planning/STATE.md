@@ -5,23 +5,23 @@
 See: .planning/PROJECT.md (updated 2026-02-19)
 
 **Core value:** Players experience satisfying wave-based co-op combat -- shooting aliens together on a space station must feel fun, responsive, and rewarding from the very first wave.
-**Current focus:** Phase 7: Economy & Progression -- In Progress
+**Current focus:** Phase 7: Economy & Progression -- Complete
 
 ## Current Position
 
-Phase: 7 of 10 (Economy & Progression)
-Plan: 2 of 3 in current phase
-Status: Executing Phase 7
-Last activity: 2026-02-25 -- Completed 07-02-PLAN.md
+Phase: 7 of 10 (Economy & Progression) -- COMPLETE
+Plan: 3 of 3 in current phase (all complete)
+Status: Phase 7 Complete -- Ready for Phase 8
+Last activity: 2026-02-25 -- Completed 07-03-PLAN.md
 
-Progress: [########..] 80%
+Progress: [########..] 82%
 
 ## Performance Metrics
 
 **Velocity:**
-- Total plans completed: 18
+- Total plans completed: 19
 - Average duration: 6 min
-- Total execution time: 1.8 hours
+- Total execution time: 1.9 hours
 
 **By Phase:**
 
@@ -35,14 +35,15 @@ Progress: [########..] 80%
 | 06-enemy-variety-bosses | 2 | 31 min | 16 min |
 
 **Recent Trend:**
-- Last 5 plans: 06-01 (14 min), 06-02 (17 min), 07-01 (7 min), 07-02 (5 min)
-- Trend: Phase 7 economy plans moderate scope, fast execution
+- Last 5 plans: 06-02 (17 min), 07-01 (7 min), 07-02 (5 min), 07-03 (6 min)
+- Trend: Phase 7 economy plans fast execution (6 min avg)
 
 *Updated after each plan completion*
 | Phase 06 P01 | 14 min | 2 tasks | 5 files |
 | Phase 06 P02 | 17 min | 2 tasks | 7 files |
 | Phase 07 P01 | 7 min | 2 tasks | 7 files |
 | Phase 07 P02 | 5 min | 2 tasks | 3 files |
+| Phase 07 P03 | 6 min | 2 tasks | 5 files |
 
 ## Accumulated Context
 
@@ -139,6 +140,11 @@ Recent decisions affecting current work:
 - 07-02: Direct Position lerp for magnet instead of TweenService -- simpler, no overhead for many Stars
 - 07-02: Pulsing visual via math.sin server-side size modulation -- replicates automatically to all clients
 - 07-02: BossMinion deaths excluded from Star drops to prevent exploit farming
+- 07-03: ShopController creates/destroys GUI on each open -- clean slate prevents stale state
+- 07-03: Weapon tier display tier = max(damageUpgrade, fireRateUpgrade, rangeUpgrade) for visual simplicity
+- 07-03: Server-side tier visuals via _applyWeaponTierVisuals replicate to all players automatically
+- 07-03: Client-side _applyWeaponTierVisual supplements server for immediate post-purchase feedback
+- 07-03: EconomyService calls WeaponService._attachWeaponModel after upgrade to refresh model with new tier
 
 ### Pending Todos
 
@@ -151,5 +157,5 @@ None yet.
 ## Session Continuity
 
 Last session: 2026-02-25
-Stopped at: Completed 07-02-PLAN.md
-Resume file: .planning/phases/07-economy-progression/07-02-SUMMARY.md
+Stopped at: Completed 07-03-PLAN.md (Phase 7 complete)
+Resume file: .planning/phases/07-economy-progression/07-03-SUMMARY.md
