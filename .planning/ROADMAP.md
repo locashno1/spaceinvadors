@@ -146,12 +146,12 @@ Plans:
   2. Enemy count and strength scales up with the number of active players -- more players means harder waves
   3. New players can join a game mid-session with base equipment, and enemy difficulty does not decrease when a player leaves
   4. MemoryStoreService-based matchmaking fills lobbies efficiently across servers
-**Plans**: TBD
+**Plans:** 3 plans
 
 Plans:
-- [ ] 08-01: TBD
-- [ ] 08-02: TBD
-- [ ] 08-03: TBD
+- [ ] 08-01-PLAN.md -- Server scaling & game modes: GameConfig MULTIPLAYER section, Phase 8 remote definitions, ScalingService (player-count difficulty scaling with peak tracking), GameModeService (Normal/Hard/Endlos modifiers, wave modifiers, Endlos milestone rewards), WaveService/EnemyService integration
+- [ ] 08-02-PLAN.md -- Matchmaking, lobby server, and bot replacement: MatchmakingService (MemoryStoreSortedMap cross-server lobby discovery and merge), LobbyService (ready system, countdown, teleport orchestration, mid-session join gate), BotService (30s disconnect bot replacement), DataService teleport profile handoff, CombatService ForceField guard
+- [ ] 08-03-PLAN.md -- Client lobby & hangar environment: Physical hangar lobby room with neon arcade atmosphere and practice shooting range (EnvironmentService), LobbyController UI (mode selector, ready button, countdown, player list, invite), lobby music (AudioService), multiplayer HUD notifications (HUDController)
 
 ### Phase 9: Monetization
 **Goal**: Players can optionally spend Robux to purchase currencies and convenience passes, with all transactions handled securely server-side -- no gameplay content is locked behind payment
