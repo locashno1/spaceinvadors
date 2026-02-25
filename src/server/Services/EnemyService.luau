@@ -32,6 +32,8 @@ local WaveService: any = nil
 local CombatService: any = nil
 local BossService: any = nil
 local EconomyService: any = nil
+local ScalingService: any = nil
+local GameModeService: any = nil
 
 ----------------------------------------------------------------------
 -- Type Definitions
@@ -275,20 +277,62 @@ local function _spawnEnemy(enemyType: string, position: Vector3, spawnDelay: num
 	local id = nextEnemyId
 	nextEnemyId += 1
 
+	-- Phase 8: Calculate combined HP multiplier (wave scaling * player scaling * mode)
+	local combinedHPMult = hpMultiplier
+	if ScalingService then
+		combinedHPMult = combinedHPMult * ScalingService:GetEnemyHPMultiplier()
+	end
+	if GameModeService then
+		combinedHPMult = combinedHPMult * GameModeService:GetHPMultiplier()
+	end
+
+	-- Phase 8: Calculate damage multiplier (mode)
+	local damageMult = 1.0
+	if GameModeService then
+		damageMult = GameModeService:GetDamageMultiplier()
+	end
+
+	local enemyHP = math.floor(template.hp * combinedHPMult)
+	local enemyDamage = math.floor(template.damage * damageMult)
+	local enemyCollisionDamage = math.floor(template.collisionDamage * damageMult)
+	local enemySpeed = template.speed * speedMultiplier
+
+	-- Phase 8: Apply wave modifier effects at spawn time
+	if GameModeService and GameModeService.GetActiveWaveModifier then
+		local modifier = GameModeService:GetActiveWaveModifier()
+		if modifier then
+			if modifier.effect == "speed_x2" then
+				-- All enemies move 2x faster
+				enemySpeed = enemySpeed * 2
+			elseif modifier.effect == "bomber_hp_x2" and enemyType == "Bomber" then
+				-- Bombers have +100% HP
+				enemyHP = enemyHP * 2
+			elseif modifier.effect == "swarm" then
+				-- -30% HP (count increase handled in WaveService/GetWaveParameters)
+				enemyHP = math.max(1, math.floor(enemyHP * 0.7))
+			elseif modifier.effect == "hunter_fire_x2" then
+				-- Hunter fire rate handled in _tickHunter (reads modifier at tick time)
+				-- No spawn-time adjustment needed for this modifier
+			elseif modifier.effect == "all_shielded" then
+				-- Shield aura applied globally -- handled below after spawn
+			end
+		end
+	end
+
 	local enemy: EnemyData = {
 		id = id,
 		enemyType = enemyType :: "Scout" | "Hunter" | "Bomber" | "ShieldDrone" | "Sprinter",
 		position = position,
 		velocity = Vector3.zero,
-		hp = math.floor(template.hp * hpMultiplier),
-		maxHp = math.floor(template.hp * hpMultiplier),
+		hp = enemyHP,
+		maxHp = enemyHP,
 		state = "alive",
 		spawnTime = os.clock() + spawnDelay, -- actual activation time
 		lastAttackTime = 0,
 		targetPlayerId = nil,
-		speed = template.speed * speedMultiplier,
-		damage = template.damage,
-		collisionDamage = template.collisionDamage,
+		speed = enemySpeed,
+		damage = enemyDamage,
+		collisionDamage = enemyCollisionDamage,
 		-- Phase 4: Weapon effect fields (initialized to neutral)
 		slowFactor = 0,
 		slowRefreshTime = 0,
@@ -305,6 +349,14 @@ local function _spawnEnemy(enemyType: string, position: Vector3, spawnDelay: num
 		-- Phase 6: Aura fields
 		shieldedBy = nil,
 	}
+
+	-- Phase 8: "all_shielded" modifier -- mark enemy as shielded by a virtual source
+	if GameModeService and GameModeService.GetActiveWaveModifier then
+		local modifier = GameModeService:GetActiveWaveModifier()
+		if modifier and modifier.effect == "all_shielded" then
+			enemy.shieldedBy = -1 -- virtual shield source (not a real drone id)
+		end
+	end
 
 	table.insert(enemies, enemy)
 	spawnedCount += 1
@@ -433,7 +485,17 @@ local function _tickHunter(enemy: EnemyData, dt: number)
 
 	-- Projectile firing logic
 	local now = os.clock()
-	if (now - enemy.lastAttackTime) >= config.fireInterval then
+
+	-- Phase 8: Apply "hunter_fire_x2" wave modifier (halve fire interval)
+	local effectiveFireInterval = config.fireInterval
+	if GameModeService and GameModeService.GetActiveWaveModifier then
+		local modifier = GameModeService:GetActiveWaveModifier()
+		if modifier and modifier.effect == "hunter_fire_x2" then
+			effectiveFireInterval = effectiveFireInterval * 0.5
+		end
+	end
+
+	if (now - enemy.lastAttackTime) >= effectiveFireInterval then
 		-- Find nearest player within fire range
 		local targetPlayer, targetPos, _targetDist = _getNearestPlayer(enemy.position, config.fireRange)
 		if targetPlayer and targetPos then
@@ -453,13 +515,19 @@ local function _tickHunter(enemy: EnemyData, dt: number)
 			end
 			raycastParams.FilterDescendantsInstances = filterList
 
+			-- Phase 8: Apply mode damage multiplier to projectile damage
+			local projDamage = config.projectileDamage
+			if GameModeService then
+				projDamage = math.floor(projDamage * GameModeService:GetDamageMultiplier())
+			end
+
 			local result = workspace:Raycast(enemy.position, direction * config.fireRange, raycastParams)
 			if result and result.Instance then
 				local hitCharacter = result.Instance:FindFirstAncestorOfClass("Model")
 				if hitCharacter then
 					local hitPlayer = Players:GetPlayerFromCharacter(hitCharacter)
 					if hitPlayer and CombatService and CombatService.DamagePlayer then
-						CombatService:DamagePlayer(hitPlayer, config.projectileDamage, "Hunter")
+						CombatService:DamagePlayer(hitPlayer, projDamage, "Hunter")
 					end
 				end
 			end
@@ -490,6 +558,11 @@ local function _detonateBomber(enemy: EnemyData)
 	local config = GameConfig.ENEMIES.Bomber
 	local detonationDamage = config.detonationDamage
 	local detonationRadius = config.detonationRadius
+
+	-- Phase 8: Apply mode damage multiplier to detonation damage
+	if GameModeService then
+		detonationDamage = math.floor(detonationDamage * GameModeService:GetDamageMultiplier())
+	end
 
 	-- AoE damage to all players within detonation radius
 	for _, player in Players:GetPlayers() do
@@ -765,6 +838,15 @@ end
 	Performance optimization: skips entirely if no alive ShieldDrones exist.
 ]]
 local function _tickAuras()
+	-- Phase 8: Check for "all_shielded" wave modifier
+	local allShielded = false
+	if GameModeService and GameModeService.GetActiveWaveModifier then
+		local modifier = GameModeService:GetActiveWaveModifier()
+		if modifier and modifier.effect == "all_shielded" then
+			allShielded = true
+		end
+	end
+
 	-- First: collect alive ShieldDrones that are not shield-disabled
 	local activeDrones: { EnemyData } = {}
 	for _, enemy in enemies do
@@ -773,8 +855,8 @@ local function _tickAuras()
 		end
 	end
 
-	-- Performance optimization: if no active drones, clear all and skip
-	if #activeDrones == 0 then
+	-- Performance optimization: if no active drones and no all_shielded modifier, clear all and skip
+	if #activeDrones == 0 and not allShielded then
 		for _, enemy in enemies do
 			if enemy.state == "alive" then
 				enemy.shieldedBy = nil
@@ -790,6 +872,16 @@ local function _tickAuras()
 		if enemy.state == "alive" then
 			enemy.shieldedBy = nil
 		end
+	end
+
+	-- Phase 8: If "all_shielded" modifier active, mark ALL alive enemies as shielded
+	if allShielded then
+		for _, enemy in enemies do
+			if enemy.state == "alive" then
+				enemy.shieldedBy = -1 -- virtual shield source
+			end
+		end
+		return -- Skip drone-based aura check (already fully shielded)
 	end
 
 	-- Second pass: for each active drone, mark nearby enemies
@@ -992,6 +1084,22 @@ function EnemyService:OnStart()
 	end)
 	if not ok then
 		EconomyService = nil
+	end
+
+	-- Phase 8: Resolve ScalingService for player-count HP/damage scaling
+	ok, ScalingService = pcall(function()
+		return require(ServerServices:FindFirstChild("ScalingService"))
+	end)
+	if not ok then
+		ScalingService = nil
+	end
+
+	-- Phase 8: Resolve GameModeService for mode-specific multipliers and wave modifiers
+	ok, GameModeService = pcall(function()
+		return require(ServerServices:FindFirstChild("GameModeService"))
+	end)
+	if not ok then
+		GameModeService = nil
 	end
 
 	-- Main Heartbeat loop: movement tick, collision, spawn queue, position sync

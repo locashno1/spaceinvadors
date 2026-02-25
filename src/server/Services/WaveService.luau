@@ -42,6 +42,8 @@ local EnemyService: any = nil
 local CombatService: any = nil
 local BossService: any = nil
 local EconomyService: any = nil
+local ScalingService: any = nil
+local GameModeService: any = nil
 
 local WaveService = {}
 
@@ -241,8 +243,9 @@ local ActiveState: StateHandler = {
 		local bossInterval = GameConfig.BOSS and GameConfig.BOSS.SPAWN_WAVE_INTERVAL or 10
 		self._isBossWave = (self._currentWave % bossInterval == 0)
 
-		-- Calculate wave parameters
-		local enemyCount = _calculateEnemyCount(self._currentWave)
+		-- Calculate wave parameters (Phase 8: now includes player scaling + mode multipliers)
+		local params = self:GetWaveParameters(self._currentWave)
+		local enemyCount = params.enemyCount
 
 		-- Phase 6: During boss waves, spawn 50% regular enemies (boss IS the main challenge)
 		if self._isBossWave then
@@ -257,6 +260,11 @@ local ActiveState: StateHandler = {
 		self._waveEnemiesRemaining = enemyCount
 		self._waveEnemiesTotal = enemyCount
 		self._allEnemiesSpawned = false
+
+		-- Phase 8: Roll wave modifier for Hard mode
+		if GameModeService and GameModeService.HasWaveModifiers and GameModeService:HasWaveModifiers() then
+			GameModeService:RollWaveModifier()
+		end
 
 		-- Switch to combat music
 		if AudioService then
@@ -307,13 +315,36 @@ local ActiveState: StateHandler = {
 				end
 
 				if allEnemiesDead and bossDefeated then
-					self:_transitionTo("Intermission")
+					-- Phase 8: Check max waves before transitioning
+					local maxWaves = 20
+					if GameModeService and GameModeService.GetMaxWaves then
+						maxWaves = GameModeService:GetMaxWaves()
+					end
+
+					-- Endlos mode never ends from wave completion
+					local isEndless = GameModeService and GameModeService.IsEndless and GameModeService:IsEndless()
+					if not isEndless and self._currentWave >= maxWaves then
+						self:_transitionTo("GameOver")
+					else
+						self:_transitionTo("Intermission")
+					end
 					return
 				end
 			else
 				-- Normal wave: all enemies spawned and dead
 				if allEnemiesDead then
-					self:_transitionTo("Intermission")
+					-- Phase 8: Check max waves before transitioning
+					local maxWaves = 20
+					if GameModeService and GameModeService.GetMaxWaves then
+						maxWaves = GameModeService:GetMaxWaves()
+					end
+
+					local isEndless = GameModeService and GameModeService.IsEndless and GameModeService:IsEndless()
+					if not isEndless and self._currentWave >= maxWaves then
+						self:_transitionTo("GameOver")
+					else
+						self:_transitionTo("Intermission")
+					end
 					return
 				end
 			end
@@ -338,6 +369,16 @@ local IntermissionState: StateHandler = {
 			self._waveTrove = nil
 		end
 
+		-- Phase 8: Clear active wave modifier at intermission
+		if GameModeService and GameModeService.ClearWaveModifier then
+			GameModeService:ClearWaveModifier()
+		end
+
+		-- Phase 8: Award Endlos milestone bonus if applicable
+		if GameModeService and GameModeService.AwardEndlosMilestone then
+			GameModeService:AwardEndlosMilestone(self._currentWave)
+		end
+
 		-- Phase 7: Award wave completion bonus to all surviving players
 		if EconomyService then
 			for _, player in Players:GetPlayers() do
@@ -357,6 +398,12 @@ local IntermissionState: StateHandler = {
 
 		-- Calculate dynamic intermission duration
 		local duration = _calculateIntermissionTime(self._currentWave)
+
+		-- Phase 8: Apply game mode intermission multiplier (with 10s floor)
+		if GameModeService then
+			duration = math.max(10, duration * GameModeService:GetIntermissionMultiplier())
+		end
+
 		self._stateTimer = duration
 
 		-- Notify clients
@@ -516,6 +563,22 @@ function WaveService:OnStart()
 		EconomyService = nil
 	end
 
+	-- Phase 8: Resolve ScalingService for player-count difficulty scaling
+	ok, ScalingService = pcall(function()
+		return require(ServerServices:FindFirstChild("ScalingService"))
+	end)
+	if not ok then
+		ScalingService = nil
+	end
+
+	-- Phase 8: Resolve GameModeService for mode-specific multipliers
+	ok, GameModeService = pcall(function()
+		return require(ServerServices:FindFirstChild("GameModeService"))
+	end)
+	if not ok then
+		GameModeService = nil
+	end
+
 	-- Connect Heartbeat for state machine ticking
 	self._heartbeatConnection = RunService.Heartbeat:Connect(function(dt: number)
 		local handler = stateHandlers[self._state]
@@ -660,12 +723,35 @@ function WaveService:GetWaveParameters(wave: number): {
 	hpMultiplier: number,
 	speedMultiplier: number,
 	spawnInterval: number,
+	damageMultiplier: number,
 }
+	local baseEnemyCount = _calculateEnemyCount(wave)
+	local baseHP = _calculateHPMultiplier(wave)
+	local baseSpeed = _calculateSpeedMultiplier(wave)
+	local baseSpawnInterval = _calculateSpawnInterval(wave)
+
+	-- Phase 8: Apply player-count scaling (ScalingService)
+	local enemyCountMult = 1.0
+	local hpScaleMult = 1.0
+	if ScalingService then
+		enemyCountMult = ScalingService:GetEnemyCountMultiplier()
+		hpScaleMult = ScalingService:GetEnemyHPMultiplier()
+	end
+
+	-- Phase 8: Apply game mode multipliers (GameModeService)
+	local modeHPMult = 1.0
+	local modeDamageMult = 1.0
+	if GameModeService then
+		modeHPMult = GameModeService:GetHPMultiplier()
+		modeDamageMult = GameModeService:GetDamageMultiplier()
+	end
+
 	return {
-		enemyCount = _calculateEnemyCount(wave),
-		hpMultiplier = _calculateHPMultiplier(wave),
-		speedMultiplier = _calculateSpeedMultiplier(wave),
-		spawnInterval = _calculateSpawnInterval(wave),
+		enemyCount = math.max(1, math.floor(baseEnemyCount * enemyCountMult)),
+		hpMultiplier = baseHP * hpScaleMult * modeHPMult,
+		speedMultiplier = baseSpeed,
+		spawnInterval = baseSpawnInterval,
+		damageMultiplier = modeDamageMult,
 	}
 end
 
