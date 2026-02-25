@@ -307,6 +307,14 @@ function CombatService:DamagePlayer(player: Player, damage: number, source: stri
 		return
 	end
 
+	-- Phase 8: Skip damage entirely if player has ForceField (mid-join protection
+	-- or spawn protection). This prevents false damage notifications to the client.
+	-- TakeDamage also respects ForceField automatically, but we guard here to avoid
+	-- sending misleading PlayerDamaged events.
+	if character:FindFirstChildOfClass("ForceField") then
+		return
+	end
+
 	local humanoid = character:FindFirstChildOfClass("Humanoid")
 	if not humanoid or humanoid.Health <= 0 then
 		return

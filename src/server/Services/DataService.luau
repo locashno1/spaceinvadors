@@ -188,6 +188,34 @@ function DataService:UpdateData(player: Player, callback: (PlayerData) -> ())
 end
 
 --[[
+	ReleaseProfileForTeleport: Release a player's ProfileStore session
+	before teleporting them to another server. Unlike _releaseProfile,
+	this does NOT kick the player (since they're about to be teleported).
+
+	This ensures the destination server can load the profile without
+	session lock conflicts (Pitfall 1 from Phase 8 research).
+
+	@param player Player -- The player about to be teleported
+]]
+function DataService:ReleaseProfileForTeleport(player: Player)
+	local profile = Profiles[player.UserId]
+	if not profile then
+		return -- Already released or never loaded; silently return
+	end
+
+	-- Fire releasing signal so other services can save state
+	self.OnPlayerDataReleasing:Fire(player)
+
+	-- End the ProfileStore session (releases the lock)
+	if profile:IsActive() then
+		profile:EndSession()
+	end
+
+	-- Remove from active profiles table
+	Profiles[player.UserId] = nil
+end
+
+--[[
 	OnStart: No async startup needed; all wiring done in OnInit.
 ]]
 function DataService:OnStart()
