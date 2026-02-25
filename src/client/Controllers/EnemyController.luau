@@ -93,6 +93,15 @@ local TYPE_CONFIG = {
 		wingSize = Vector3.new(4, 0.3, 3),    -- Swept-back wings
 		accentSize = Vector3.new(2.5, 0.25, 6),
 	},
+	-- Phase 6: Gold/amber neon, small compact boss minion with heal mechanic
+	BossMinion = {
+		bodyColor = Color3.fromRGB(130, 100, 30),
+		accentColor = Color3.fromRGB(255, 200, 50),
+		wingColor = Color3.fromRGB(110, 85, 25),
+		bodySize = Vector3.new(2.5, 2, 3),     -- Small, compact
+		wingSize = Vector3.new(1.5, 0.3, 2),   -- Tiny stabilizer fins
+		accentSize = Vector3.new(2, 0.25, 2.5),
+	},
 }
 
 ----------------------------------------------------------------------
