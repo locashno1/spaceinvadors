@@ -46,20 +46,20 @@ Requirements for initial release. Each maps to roadmap phases.
 - [x] **WEAP-07**: Frost Ray -- 40$, 12 damage, high fire rate, slows enemies
 - [x] **WEAP-08**: Player aims and shoots manually in 3D with equipped weapon
 - [x] **WEAP-09**: Hit detection via server-authoritative raycasting (client sends aim direction, server validates)
-- [ ] **WEAP-10**: Each weapon upgradeable: damage +20%, fire rate +20%, range +30% -- max 3 tiers each
+- [x] **WEAP-10**: Each weapon upgradeable: damage +20%, fire rate +20%, range +30% -- max 3 tiers each
 - [ ] **WEAP-11**: Weapon upgrades purchased with Dollars at the Weapon Shop
 
 ### Economy
 
-- [ ] **ECON-01**: Player earns 1 Dollar per alien kill (last-hit credit)
-- [ ] **ECON-02**: Boss kills award 10 Dollars to the killing player
-- [ ] **ECON-03**: Wave completion bonus: 5 Dollars per surviving player
+- [x] **ECON-01**: Player earns 1 Dollar per alien kill (last-hit credit)
+- [x] **ECON-02**: Boss kills award 10 Dollars to the killing player
+- [x] **ECON-03**: Wave completion bonus: 5 Dollars per surviving player
 - [ ] **ECON-04**: Stars drop from destroyed aliens (10% chance) as glowing collectibles on the field
 - [ ] **ECON-05**: Boss aliens guarantee 3-5 Star drops
 - [ ] **ECON-06**: Stars are first-come-first-serve pickups -- any player can collect them
-- [ ] **ECON-07**: Dollar and Star balances persist across sessions
+- [x] **ECON-07**: Dollar and Star balances persist across sessions
 - [ ] **ECON-08**: Weapon Shop NPC sells weapons and upgrades for Dollars
-- [ ] **ECON-09**: Economy model with currency sinks to prevent hyperinflation at high waves
+- [x] **ECON-09**: Economy model with currency sinks to prevent hyperinflation at high waves
 
 ### Multiplayer & Lobby
 
@@ -212,16 +212,16 @@ Which phases cover which requirements. Updated during roadmap creation.
 | CMBT-06 | Phase 6 | Complete |
 | CMBT-07 | Phase 6 | Complete |
 | CMBT-14 | Phase 6 | Complete |
-| ECON-01 | Phase 7 | Pending |
-| ECON-02 | Phase 7 | Pending |
-| ECON-03 | Phase 7 | Pending |
+| ECON-01 | Phase 7 | Complete |
+| ECON-02 | Phase 7 | Complete |
+| ECON-03 | Phase 7 | Complete |
 | ECON-04 | Phase 7 | Pending |
 | ECON-05 | Phase 7 | Pending |
 | ECON-06 | Phase 7 | Pending |
-| ECON-07 | Phase 7 | Pending |
+| ECON-07 | Phase 7 | Complete |
 | ECON-08 | Phase 7 | Pending |
-| ECON-09 | Phase 7 | Pending |
-| WEAP-10 | Phase 7 | Pending |
+| ECON-09 | Phase 7 | Complete |
+| WEAP-10 | Phase 7 | Complete |
 | WEAP-11 | Phase 7 | Pending |
 | MULT-01 | Phase 8 | Pending |
 | MULT-02 | Phase 8 | Pending |

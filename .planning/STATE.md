@@ -5,23 +5,23 @@
 See: .planning/PROJECT.md (updated 2026-02-19)
 
 **Core value:** Players experience satisfying wave-based co-op combat -- shooting aliens together on a space station must feel fun, responsive, and rewarding from the very first wave.
-**Current focus:** Phase 7: Economy & Progression -- NEXT
+**Current focus:** Phase 7: Economy & Progression -- In Progress
 
 ## Current Position
 
 Phase: 7 of 10 (Economy & Progression)
-Plan: 0 of ? in current phase (phase not yet planned)
-Status: Phase 6 Complete -- Ready for Phase 7
-Last activity: 2026-02-25 -- Completed 06-02-PLAN.md
+Plan: 1 of 3 in current phase
+Status: Executing Phase 7
+Last activity: 2026-02-25 -- Completed 07-01-PLAN.md
 
-Progress: [########..] 73%
+Progress: [########..] 77%
 
 ## Performance Metrics
 
 **Velocity:**
-- Total plans completed: 16
+- Total plans completed: 17
 - Average duration: 6 min
-- Total execution time: 1.6 hours
+- Total execution time: 1.7 hours
 
 **By Phase:**
 
@@ -35,12 +35,13 @@ Progress: [########..] 73%
 | 06-enemy-variety-bosses | 2 | 31 min | 16 min |
 
 **Recent Trend:**
-- Last 5 plans: 05-01 (7 min), 05-03 (4 min), 06-01 (14 min), 06-02 (17 min)
-- Trend: Phase 6 plans are larger scope (boss system = 7 file changes, 2 new modules)
+- Last 5 plans: 05-03 (4 min), 06-01 (14 min), 06-02 (17 min), 07-01 (7 min)
+- Trend: Phase 7 economy plans moderate scope (7 file changes, 1 new module)
 
 *Updated after each plan completion*
 | Phase 06 P01 | 14 min | 2 tasks | 5 files |
 | Phase 06 P02 | 17 min | 2 tasks | 7 files |
+| Phase 07 P01 | 7 min | 2 tasks | 7 files |
 
 ## Accumulated Context
 
@@ -127,6 +128,12 @@ Recent decisions affecting current work:
 - 06-02: Boss wave dual completion: requires BOTH boss defeated AND regular enemies dead
 - 06-02: Fixed loot per player (50 Dollars + 5 Stars) regardless of team size
 - 06-02: No enrage timer on boss -- phase mechanics are the sole challenge per user decision
+- 07-01: EconomyService is sole currency gateway -- no other service writes data.dollars or data.stars directly
+- 07-01: Weapon upgrades affect damage (+20%/tier), fire rate (+20%/tier interval reduction), range (+30%/tier) via _getEffectiveStats
+- 07-01: Magazine size and reload time stay at base values (not affected by upgrades)
+- 07-01: BossService loot fallback removed -- EconomyService enforced as sole path
+- 07-01: Fire rate upgrade reduces interval with 20ms floor to prevent zero-interval exploits
+- 07-01: Purchase validation chain: game state -> ownership -> balance -> atomic deduction -> grant
 
 ### Pending Todos
 
@@ -139,5 +146,5 @@ None yet.
 ## Session Continuity
 
 Last session: 2026-02-25
-Stopped at: Completed 06-02-PLAN.md (Phase 6 complete)
-Resume file: .planning/phases/06-enemy-variety-bosses/06-02-SUMMARY.md
+Stopped at: Completed 07-01-PLAN.md
+Resume file: .planning/phases/07-economy-progression/07-01-SUMMARY.md
