@@ -392,6 +392,131 @@ Remotes.StarCollected = {
 }
 
 ----------------------------------------------------------------------
+-- Phase 8: Multiplayer & Lobby Remotes
+----------------------------------------------------------------------
+
+-- Lobby remotes
+
+-- Server notifies all clients of a player's ready state change
+Remotes.LobbyReadyUpdate = {
+	name = "LobbyReadyUpdate",
+	type = "Event",
+	direction = "ServerToClient",
+	validate = nil,
+	cooldown = nil,
+}
+
+-- Server sends countdown timer to all clients
+Remotes.LobbyCountdown = {
+	name = "LobbyCountdown",
+	type = "Event",
+	direction = "ServerToClient",
+	validate = nil,
+	cooldown = nil,
+}
+
+-- Server sends full player list to all clients
+Remotes.LobbyPlayerList = {
+	name = "LobbyPlayerList",
+	type = "Event",
+	direction = "ServerToClient",
+	validate = nil,
+	cooldown = nil,
+}
+
+-- Client signals ready to the server
+Remotes.RequestReady = {
+	name = "RequestReady",
+	type = "Event",
+	direction = "ClientToServer",
+	validate = nil, -- no payload
+	cooldown = 0.5,
+}
+
+-- Client signals unready to the server
+Remotes.RequestUnready = {
+	name = "RequestUnready",
+	type = "Event",
+	direction = "ClientToServer",
+	validate = nil, -- no payload
+	cooldown = 0.5,
+}
+
+-- Client selects a game mode (Normal/Hard/Endlos)
+Remotes.SelectGameMode = {
+	name = "SelectGameMode",
+	type = "Event",
+	direction = "ClientToServer",
+	validate = t.tuple(t.union(t.literal("Normal"), t.literal("Hard"), t.literal("Endlos"))),
+	cooldown = 0.5,
+}
+
+-- Server broadcasts selected game mode to all clients
+Remotes.GameModeSelected = {
+	name = "GameModeSelected",
+	type = "Event",
+	direction = "ServerToClient",
+	validate = nil,
+	cooldown = nil,
+}
+
+-- Multiplayer remotes
+
+-- Server notifies all clients that a player joined
+Remotes.PlayerJoinedNotice = {
+	name = "PlayerJoinedNotice",
+	type = "Event",
+	direction = "ServerToClient",
+	validate = nil,
+	cooldown = nil,
+}
+
+-- Server notifies all clients that a player left
+Remotes.PlayerLeftNotice = {
+	name = "PlayerLeftNotice",
+	type = "Event",
+	direction = "ServerToClient",
+	validate = nil,
+	cooldown = nil,
+}
+
+-- Server notifies all clients of Endlos milestone bonus
+Remotes.EndlosMilestone = {
+	name = "EndlosMilestone",
+	type = "Event",
+	direction = "ServerToClient",
+	validate = nil,
+	cooldown = nil,
+}
+
+-- Server notifies all clients of active wave modifier (Hard mode)
+Remotes.WaveModifierActive = {
+	name = "WaveModifierActive",
+	type = "Event",
+	direction = "ServerToClient",
+	validate = nil,
+	cooldown = nil,
+}
+
+-- Server sends matchmaking status to requesting client
+Remotes.MatchmakingStatus = {
+	name = "MatchmakingStatus",
+	type = "Event",
+	direction = "ServerToClient",
+	validate = nil,
+	cooldown = nil,
+}
+
+-- Client requests to cancel matchmaking
+Remotes.RequestCancelMatch = {
+	name = "RequestCancelMatch",
+	type = "Event",
+	direction = "ClientToServer",
+	validate = nil, -- no payload
+	cooldown = 1.0,
+}
+
+----------------------------------------------------------------------
 -- Future Phase Placeholders (uncomment when implementing)
 ----------------------------------------------------------------------
 

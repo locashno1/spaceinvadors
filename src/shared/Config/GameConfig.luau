@@ -537,14 +537,85 @@ GameConfig.ECONOMY = {
 }
 
 ----------------------------------------------------------------------
+-- Phase 8: Multiplayer & Lobby
+----------------------------------------------------------------------
+
+GameConfig.MULTIPLAYER = {
+	-- 1. Player-count difficulty scaling multipliers
+	SCALING = {
+		ENEMY_COUNT_PER_PLAYER = 0.25, -- +25% enemies per additional player beyond 1
+		ENEMY_HP_PER_PLAYER = 0.20,    -- +20% HP per additional player beyond 1
+		ENEMY_DAMAGE_PER_PLAYER = 0.10, -- +10% damage per additional player beyond 1
+		ENEMY_SPEED_PER_PLAYER = 0.0,  -- no speed scaling (frustrating per research)
+		SOLO_ENEMY_MULTIPLIER = 0.7,   -- solo players face 70% of base enemy count
+	},
+
+	-- 2. Game mode definitions
+	MODES = {
+		Normal = {
+			hpMultiplier = 1.0,
+			damageMultiplier = 1.0,
+			intermissionMultiplier = 1.0,
+			maxWaves = 20,
+			waveModifiers = false,
+		},
+		Hard = {
+			hpMultiplier = 1.5,
+			damageMultiplier = 1.5,
+			intermissionMultiplier = 0.7,
+			maxWaves = 20,
+			waveModifiers = true, -- +50% HP/damage, shorter pauses, random wave modifiers
+		},
+		Endlos = {
+			hpMultiplier = 1.0,
+			damageMultiplier = 1.0,
+			intermissionMultiplier = 1.0,
+			maxWaves = math.huge,
+			waveModifiers = false,
+			milestoneRewardsEvery = 10,
+		},
+	},
+
+	-- 3. Hard mode per-wave random modifiers
+	WAVE_MODIFIERS = {
+		{ name = "ShieldedEnemies", effect = "all_shielded" },   -- all enemies get shield aura
+		{ name = "DoubleSpeed", effect = "speed_x2" },           -- enemies move 2x faster
+		{ name = "ArmoredBombers", effect = "bomber_hp_x2" },    -- Bombers have +100% HP
+		{ name = "SwarmRush", effect = "swarm" },                 -- +50% enemy count, -30% HP
+		{ name = "EliteHunters", effect = "hunter_fire_x2" },    -- Hunters fire twice as fast
+	},
+
+	-- 4. Lobby constants
+	LOBBY = {
+		COUNTDOWN_DURATION = 60,       -- seconds
+		MIN_PLAYERS_TO_START = 2,
+		MAX_PLAYERS = 8,
+		MID_JOIN_MAX_WAVE = 10,        -- join gate: only before first boss wave
+		JOIN_PROTECTION_DURATION = 4,  -- seconds of ForceField
+		BOT_DURATION = 30,             -- seconds bot replacement lives
+	},
+
+	-- 5. Endlos mode bonus rewards
+	ENDLOS = {
+		MILESTONE_INTERVAL = 10,       -- bonus every 10 waves
+		BASE_BONUS_DOLLARS = 20,
+		DOLLARS_PER_MILESTONE = 10,    -- increments per milestone: 30, 40, 50...
+		BASE_BONUS_STARS = 2,
+		STARS_PER_MILESTONE = 1,       -- increments: 3, 4, 5...
+	},
+
+	-- 6. MemoryStore matchmaking constants
+	MATCHMAKING = {
+		POLL_INTERVAL = 5,             -- seconds between merge polls
+		ENTRY_EXPIRATION = 120,        -- seconds before stale entries auto-clean
+		REFRESH_INTERVAL = 30,         -- seconds between heartbeat entry refresh
+	},
+}
+
+----------------------------------------------------------------------
 -- Future Phase Placeholders (uncomment and fill when implementing)
 ----------------------------------------------------------------------
 
 -- Phase 4: Weapon Stats (ACTIVE -- see WEAPONS table above)
-
--- Phase 8: Multiplayer Scaling
--- GameConfig.ENEMY_PLAYER_SCALING = 0.3      -- +30% enemies per additional player
--- GameConfig.LOBBY_MIN_PLAYERS = 1           -- Minimum to start
--- GameConfig.LOBBY_COUNTDOWN = 30            -- Seconds after min reached
 
 return GameConfig
