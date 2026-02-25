@@ -63,12 +63,12 @@ Requirements for initial release. Each maps to roadmap phases.
 
 ### Multiplayer & Lobby
 
-- [ ] **MULT-01**: Server supports up to 8 simultaneous players
+- [x] **MULT-01**: Server supports up to 8 simultaneous players
 - [ ] **MULT-02**: Lobby area where players wait before game starts (ready system or timer)
 - [ ] **MULT-03**: TeleportService transfers players from lobby to game server
-- [ ] **MULT-04**: Enemy count and strength scales with number of active players
+- [x] **MULT-04**: Enemy count and strength scales with number of active players
 - [ ] **MULT-05**: Players can join mid-session -- new players start with base equipment
-- [ ] **MULT-06**: If a player leaves, enemy difficulty does not reduce
+- [x] **MULT-06**: If a player leaves, enemy difficulty does not reduce
 - [ ] **MULT-07**: MemoryStoreService-based matchmaking for lobby queues
 
 ### Monetization
@@ -223,12 +223,12 @@ Which phases cover which requirements. Updated during roadmap creation.
 | ECON-09 | Phase 7 | Complete |
 | WEAP-10 | Phase 7 | Complete |
 | WEAP-11 | Phase 7 | Complete |
-| MULT-01 | Phase 8 | Pending |
+| MULT-01 | Phase 8 | Complete |
 | MULT-02 | Phase 8 | Pending |
 | MULT-03 | Phase 8 | Pending |
-| MULT-04 | Phase 8 | Pending |
+| MULT-04 | Phase 8 | Complete |
 | MULT-05 | Phase 8 | Pending |
-| MULT-06 | Phase 8 | Pending |
+| MULT-06 | Phase 8 | Complete |
 | MULT-07 | Phase 8 | Pending |
 | MNTZ-01 | Phase 9 | Pending |
 | MNTZ-02 | Phase 9 | Pending |

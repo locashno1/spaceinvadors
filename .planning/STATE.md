@@ -5,23 +5,23 @@
 See: .planning/PROJECT.md (updated 2026-02-19)
 
 **Core value:** Players experience satisfying wave-based co-op combat -- shooting aliens together on a space station must feel fun, responsive, and rewarding from the very first wave.
-**Current focus:** Phase 7: Economy & Progression -- Complete
+**Current focus:** Phase 8: Multiplayer & Lobby -- In Progress
 
 ## Current Position
 
-Phase: 7 of 10 (Economy & Progression) -- COMPLETE
-Plan: 3 of 3 in current phase (all complete)
-Status: Phase 7 Complete -- Ready for Phase 8
-Last activity: 2026-02-25 -- Completed 07-03-PLAN.md
+Phase: 8 of 10 (Multiplayer & Lobby)
+Plan: 2 of 3 in current phase (08-02 complete)
+Status: Executing Phase 8
+Last activity: 2026-02-25 -- Completed 08-02-PLAN.md
 
-Progress: [########..] 82%
+Progress: [########..] 87%
 
 ## Performance Metrics
 
 **Velocity:**
-- Total plans completed: 19
+- Total plans completed: 20
 - Average duration: 6 min
-- Total execution time: 1.9 hours
+- Total execution time: 2.0 hours
 
 **By Phase:**
 
@@ -35,8 +35,8 @@ Progress: [########..] 82%
 | 06-enemy-variety-bosses | 2 | 31 min | 16 min |
 
 **Recent Trend:**
-- Last 5 plans: 06-02 (17 min), 07-01 (7 min), 07-02 (5 min), 07-03 (6 min)
-- Trend: Phase 7 economy plans fast execution (6 min avg)
+- Last 5 plans: 07-01 (7 min), 07-02 (5 min), 07-03 (6 min), 08-01 (7 min)
+- Trend: Consistent fast execution (6 min avg)
 
 *Updated after each plan completion*
 | Phase 06 P01 | 14 min | 2 tasks | 5 files |
@@ -44,6 +44,7 @@ Progress: [########..] 82%
 | Phase 07 P01 | 7 min | 2 tasks | 7 files |
 | Phase 07 P02 | 5 min | 2 tasks | 3 files |
 | Phase 07 P03 | 6 min | 2 tasks | 5 files |
+| Phase 08 P01 | 7 min | 2 tasks | 6 files |
 
 ## Accumulated Context
 
@@ -145,6 +146,12 @@ Recent decisions affecting current work:
 - 07-03: Server-side tier visuals via _applyWeaponTierVisuals replicate to all players automatically
 - 07-03: Client-side _applyWeaponTierVisual supplements server for immediate post-purchase feedback
 - 07-03: EconomyService calls WeaponService._attachWeaponModel after upgrade to refresh model with new tier
+- 08-01: Peak player count never decreases -- difficulty scales up only (MULT-06)
+- 08-01: Solo players get 0.7x enemy count multiplier for solo-friendly experience
+- 08-01: Wave modifier effects applied at spawn time (HP/speed/shield) and tick time (fire rate)
+- 08-01: "all_shielded" modifier uses virtual shield source (id=-1) to bypass drone-based aura logic
+- 08-01: Endlos milestone rewards increment per milestone: dollars 20+10n, stars 2+1n
+- 08-01: Intermission duration has 10s floor after mode multiplier to prevent zero-length breaks
 
 ### Pending Todos
 
@@ -157,5 +164,5 @@ None yet.
 ## Session Continuity
 
 Last session: 2026-02-25
-Stopped at: Completed 07-03-PLAN.md (Phase 7 complete)
-Resume file: .planning/phases/07-economy-progression/07-03-SUMMARY.md
+Stopped at: Completed 08-01-PLAN.md
+Resume file: .planning/phases/08-multiplayer-lobby/08-01-SUMMARY.md
