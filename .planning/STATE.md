@@ -5,23 +5,23 @@
 See: .planning/PROJECT.md (updated 2026-02-19)
 
 **Core value:** Players experience satisfying wave-based co-op combat -- shooting aliens together on a space station must feel fun, responsive, and rewarding from the very first wave.
-**Current focus:** Phase 6: Enemy Variety & Bosses -- IN PROGRESS
+**Current focus:** Phase 7: Economy & Progression -- NEXT
 
 ## Current Position
 
-Phase: 6 of 10 (Enemy Variety & Bosses)
-Plan: 1 of 2 in current phase (06-01 complete)
-Status: Executing
-Last activity: 2026-02-24 -- Completed 06-01-PLAN.md
+Phase: 7 of 10 (Economy & Progression)
+Plan: 0 of ? in current phase (phase not yet planned)
+Status: Phase 6 Complete -- Ready for Phase 7
+Last activity: 2026-02-25 -- Completed 06-02-PLAN.md
 
-Progress: [#######...] 64%
+Progress: [########..] 73%
 
 ## Performance Metrics
 
 **Velocity:**
-- Total plans completed: 14
+- Total plans completed: 16
 - Average duration: 6 min
-- Total execution time: 1.3 hours
+- Total execution time: 1.6 hours
 
 **By Phase:**
 
@@ -32,14 +32,15 @@ Progress: [#######...] 64%
 | 03-core-combat-loop | 3 | 16 min | 5 min |
 | 04-weapons-shooting | 2 | 15 min | 8 min |
 | 05-hud-player-interface | 3 | 14 min | 5 min |
-| 06-enemy-variety-bosses | 1 | 14 min | 14 min |
+| 06-enemy-variety-bosses | 2 | 31 min | 16 min |
 
 **Recent Trend:**
-- Last 5 plans: 05-02 (3 min), 05-01 (7 min), 05-03 (4 min), 06-01 (14 min)
-- Trend: Phase 6 plan 01 larger scope (5 file changes, 3 new enemy types + composition system)
+- Last 5 plans: 05-01 (7 min), 05-03 (4 min), 06-01 (14 min), 06-02 (17 min)
+- Trend: Phase 6 plans are larger scope (boss system = 7 file changes, 2 new modules)
 
 *Updated after each plan completion*
 | Phase 06 P01 | 14 min | 2 tasks | 5 files |
+| Phase 06 P02 | 17 min | 2 tasks | 7 files |
 
 ## Accumulated Context
 
@@ -119,6 +120,13 @@ Recent decisions affecting current work:
 - 06-01: Boss waves reduce regular enemy count by 50%; actual boss spawn deferred to Plan 02
 - 06-01: Composition roller pattern: WaveService owns weight lookup, EnemyService consumes via callback
 - 06-01: Per-tick aura clear/reapply cycle with early-exit optimization when no active ShieldDrones
+- 06-02: BossMinions spawned via EnemyService:SpawnBossMinion as regular EnemyData entries with special _tickBossMinion
+- 06-02: Boss weak point HP as fractions of total (25%/25%/30%/20%) scaled by cycle multiplier
+- 06-02: Core weak point (id=4) only active in Phase 3 -- creates distinct phase personality
+- 06-02: All 7 weapon types check BossService:CheckWeakPointHit; EMP/Frost skip special effects on boss
+- 06-02: Boss wave dual completion: requires BOTH boss defeated AND regular enemies dead
+- 06-02: Fixed loot per player (50 Dollars + 5 Stars) regardless of team size
+- 06-02: No enrage timer on boss -- phase mechanics are the sole challenge per user decision
 
 ### Pending Todos
 
@@ -130,6 +138,6 @@ None yet.
 
 ## Session Continuity
 
-Last session: 2026-02-24
-Stopped at: Completed 06-01-PLAN.md
-Resume file: .planning/phases/06-enemy-variety-bosses/06-01-SUMMARY.md
+Last session: 2026-02-25
+Stopped at: Completed 06-02-PLAN.md (Phase 6 complete)
+Resume file: .planning/phases/06-enemy-variety-bosses/06-02-SUMMARY.md

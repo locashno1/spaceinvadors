@@ -24,7 +24,7 @@ Requirements for initial release. Each maps to roadmap phases.
 - [x] **CMBT-04**: Bomber enemy type -- large, slow, drops explosive AoE charges, high HP
 - [x] **CMBT-05**: Shield Drone enemy type -- generates protective shield around nearby aliens, must be destroyed first
 - [x] **CMBT-06**: Sprinter enemy type -- very fast, zigzag flight pattern, low HP, hard to hit
-- [ ] **CMBT-07**: Boss (Mothership) appears every 10 waves with multiple attack phases and weak points
+- [x] **CMBT-07**: Boss (Mothership) appears every 10 waves with multiple attack phases and weak points
 - [x] **CMBT-08**: Enemies use custom NPC system (data-driven server, batched client rendering) -- not Humanoids
 - [x] **CMBT-09**: Aliens approach from multiple directions -- front, sides, and above
 - [x] **CMBT-10**: Player has 100 HP, takes damage from alien projectiles and collisions
@@ -210,7 +210,7 @@ Which phases cover which requirements. Updated during roadmap creation.
 | CMBT-04 | Phase 6 | Complete |
 | CMBT-05 | Phase 6 | Complete |
 | CMBT-06 | Phase 6 | Complete |
-| CMBT-07 | Phase 6 | Pending |
+| CMBT-07 | Phase 6 | Complete |
 | CMBT-14 | Phase 6 | Complete |
 | ECON-01 | Phase 7 | Pending |
 | ECON-02 | Phase 7 | Pending |
