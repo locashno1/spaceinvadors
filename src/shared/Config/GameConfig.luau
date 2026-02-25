@@ -87,6 +87,7 @@ GameConfig.SKYBOX = {
 GameConfig.AUDIO = {
 	MUSIC_CALM = "rbxassetid://0", -- Chiptune ambient/calm track
 	MUSIC_COMBAT = "rbxassetid://0", -- Chiptune combat/intense track
+	MUSIC_LOBBY = "rbxassetid://0", -- Pulsing electronic lobby music
 	AMBIENT_HUM = "rbxassetid://0", -- Mechanical station hum
 	AMBIENT_BEEP = "rbxassetid://0", -- Distant electronic beeps
 	JINGLE_WAVE_START = "rbxassetid://0", -- Arcade-style wave start fanfare

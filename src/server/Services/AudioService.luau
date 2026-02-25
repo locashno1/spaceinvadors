@@ -15,6 +15,7 @@
 ]]
 
 local SoundService = game:GetService("SoundService")
+local RunService = game:GetService("RunService")
 local TweenService = game:GetService("TweenService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
@@ -25,7 +26,7 @@ local PLACEHOLDER_ID = "rbxassetid://0"
 
 local AudioService = {}
 
--- Current music state: "calm" or "combat"
+-- Current music state: "lobby", "calm", or "combat"
 AudioService._musicState = "calm" :: string
 
 -- SoundGroup references (set in OnInit)
@@ -37,6 +38,10 @@ AudioService._sfxGroup = nil :: SoundGroup?
 -- Music track references (set in OnInit)
 AudioService._musicCalm = nil :: Sound?
 AudioService._musicCombat = nil :: Sound?
+AudioService._musicLobby = nil :: Sound?
+
+-- Lobby music pulse connection (Heartbeat-driven volume sine wave)
+AudioService._lobbyPulseConnection = nil :: any
 
 -- Wave jingle references (set in OnInit)
 AudioService._jingleStart = nil :: Sound?
@@ -114,6 +119,16 @@ function AudioService:OnInit()
 	musicCombat.Parent = SoundService
 	self._musicCombat = musicCombat
 
+	-- Create lobby music Sound (loops, starts silent for crossfade)
+	local musicLobby = Instance.new("Sound")
+	musicLobby.Name = "MusicLobby"
+	musicLobby.SoundId = GameConfig.AUDIO.MUSIC_LOBBY
+	musicLobby.SoundGroup = musicGroup
+	musicLobby.Looped = true
+	musicLobby.Volume = 0
+	musicLobby.Parent = SoundService
+	self._musicLobby = musicLobby
+
 	-- Create wave start jingle Sound (one-shot, SFX group)
 	local jingleStart = Instance.new("Sound")
 	jingleStart.Name = "JingleWaveStart"
@@ -148,6 +163,11 @@ function AudioService:OnStart()
 	-- Start combat music playback at Volume=0 (ready for crossfade)
 	if self._musicCombat and self._musicCombat.SoundId ~= PLACEHOLDER_ID then
 		self._musicCombat:Play()
+	end
+
+	-- Start lobby music playback at Volume=0 (ready for crossfade)
+	if self._musicLobby and self._musicLobby.SoundId ~= PLACEHOLDER_ID then
+		self._musicLobby:Play()
 	end
 
 	-- Attach spatial ambient sounds to station geometry
@@ -290,15 +310,15 @@ function AudioService:_attachAmbientSounds()
 end
 
 --[[
-	SetMusicState: Switch between calm and combat music with TweenService crossfade.
-	Public API for Phase 3 GameManager to call during wave transitions.
+	SetMusicState: Switch between lobby, calm, and combat music with TweenService crossfade.
+	Public API for Phase 3 GameManager and Phase 8 LobbyService.
 
-	@param state string -- "calm" or "combat"
+	@param state string -- "lobby", "calm", or "combat"
 ]]
 function AudioService:SetMusicState(state: string)
 	-- Validate state
-	if state ~= "calm" and state ~= "combat" then
-		warn("[AudioService] Invalid music state: " .. tostring(state) .. ' (expected "calm" or "combat")')
+	if state ~= "lobby" and state ~= "calm" and state ~= "combat" then
+		warn("[AudioService] Invalid music state: " .. tostring(state) .. ' (expected "lobby", "calm", or "combat")')
 		return
 	end
 
@@ -307,42 +327,47 @@ function AudioService:SetMusicState(state: string)
 		return
 	end
 
+	-- Stop lobby pulse effect when leaving lobby state
+	if self._musicState == "lobby" and self._lobbyPulseConnection then
+		self._lobbyPulseConnection:Disconnect()
+		self._lobbyPulseConnection = nil
+	end
+
 	-- Update internal state
 	self._musicState = state
 
-	-- Crossfade music tracks using TweenService
-	if state == "combat" then
-		-- Fade combat music in, calm music out
-		if self._musicCombat then
+	-- Helper: fade a track to target volume
+	local function fadeTo(track: Sound?, targetVol: number, duration: number)
+		if track then
 			TweenService:Create(
-				self._musicCombat,
-				TweenInfo.new(1.5, Enum.EasingStyle.Linear),
-				{ Volume = 0.5 }
+				track,
+				TweenInfo.new(duration, Enum.EasingStyle.Linear),
+				{ Volume = targetVol }
 			):Play()
 		end
-		if self._musicCalm then
-			TweenService:Create(
-				self._musicCalm,
-				TweenInfo.new(1.5, Enum.EasingStyle.Linear),
-				{ Volume = 0 }
-			):Play()
-		end
+	end
+
+	-- Crossfade all three tracks
+	if state == "lobby" then
+		fadeTo(self._musicLobby, 0.5, 1.5)
+		fadeTo(self._musicCalm, 0, 1.5)
+		fadeTo(self._musicCombat, 0, 1.5)
+
+		-- Start subtle volume pulse for arcade atmosphere (sine wave 0.4 to 0.5)
+		self._lobbyPulseConnection = RunService.Heartbeat:Connect(function(_dt: number)
+			if self._musicLobby and self._musicState == "lobby" then
+				local pulse = 0.45 + 0.05 * math.sin(os.clock() * 2) -- ~2 Hz gentle pulse
+				self._musicLobby.Volume = pulse
+			end
+		end)
+	elseif state == "combat" then
+		fadeTo(self._musicCombat, 0.5, 1.5)
+		fadeTo(self._musicCalm, 0, 1.5)
+		fadeTo(self._musicLobby, 0, 1.5)
 	else -- "calm"
-		-- Fade calm music in, combat music out (slightly slower for calm return)
-		if self._musicCalm then
-			TweenService:Create(
-				self._musicCalm,
-				TweenInfo.new(2, Enum.EasingStyle.Linear),
-				{ Volume = 0.5 }
-			):Play()
-		end
-		if self._musicCombat then
-			TweenService:Create(
-				self._musicCombat,
-				TweenInfo.new(2, Enum.EasingStyle.Linear),
-				{ Volume = 0 }
-			):Play()
-		end
+		fadeTo(self._musicCalm, 0.5, 2)
+		fadeTo(self._musicCombat, 0, 2)
+		fadeTo(self._musicLobby, 0, 2)
 	end
 
 	-- Fire signal for other systems listening to music state changes
@@ -352,7 +377,7 @@ end
 --[[
 	GetMusicState: Returns the current music state.
 
-	@return string -- "calm" or "combat"
+	@return string -- "lobby", "calm", or "combat"
 ]]
 function AudioService:GetMusicState(): string
 	return self._musicState

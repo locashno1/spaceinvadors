@@ -19,6 +19,9 @@ local GameConfig = require(ReplicatedStorage.Shared.Config.GameConfig)
 
 local EnvironmentService = {}
 
+-- Forward-declare LobbyService (resolved lazily in OnInit)
+local LobbyService: any = nil
+
 -- References set during OnInit
 local _mapFolder: Folder = nil :: any
 local _skyboxFolder: Folder = nil :: any
@@ -43,6 +46,14 @@ function EnvironmentService:OnInit()
 	_skyboxFolder.Name = "Skybox"
 	_skyboxFolder.Parent = workspace
 
+	-- Resolve LobbyService lazily (may not exist yet during bootstrap)
+	local ok, lobbyServiceRef = pcall(function()
+		return require(script.Parent:FindFirstChild("LobbyService"))
+	end)
+	if ok and lobbyServiceRef then
+		LobbyService = lobbyServiceRef
+	end
+
 	-- Build station geometry
 	self:_buildStationBase()
 	self:_buildExterior()
@@ -53,7 +64,16 @@ function EnvironmentService:OnInit()
 	self:_buildCombatZone()
 	self:_buildBlastDoor()
 
-	print("[EnvironmentService] Station environment built")
+	-- Build lobby zone only on lobby servers (not game servers)
+	local isLobby = true
+	if LobbyService and typeof(LobbyService.IsLobbyServer) == "function" then
+		isLobby = LobbyService:IsLobbyServer()
+	end
+	if isLobby then
+		self:_buildLobbyZone()
+	end
+
+	print("[EnvironmentService] Station environment built" .. (if isLobby then " (with lobby)" else ""))
 end
 
 --[[
@@ -1003,6 +1023,607 @@ function EnvironmentService:_buildBlastDoor()
 	surfaceLightRight.Face = Enum.NormalId.Front -- Faces -Z (toward combat zone)
 	surfaceLightRight.Shadows = false
 	surfaceLightRight.Parent = doorFolder:FindFirstChild("PillarRight")
+end
+
+----------------------------------------------------------------------
+-- Lobby Zone
+----------------------------------------------------------------------
+
+-- Layout reference for lobby:
+-- Placed behind spawn zone at Z +180 to Z +340 (160 studs deep)
+-- Full hangar width: 160 studs (matching station width)
+-- Contains: hangar shell, countdown display, mode selector panels,
+-- 8 ready pads, practice shooting range, shop doorway connection
+
+--[[
+	_buildLobbyZone: Creates the hangar lobby room behind the spawn zone.
+	Includes neon arcade atmosphere, countdown display wall, mode selector
+	panels, 8 player ready pads, practice shooting range with target
+	dummies, and doorway connecting to the existing shop zone.
+	Only called on lobby servers (not game servers).
+]]
+function EnvironmentService:_buildLobbyZone()
+	local S = GameConfig.STATION
+	local C = GameConfig.COLORS
+	local T = GameConfig.NEON_STRIP.THICKNESS
+
+	local lobbyFolder = Instance.new("Folder")
+	lobbyFolder.Name = "LobbyZone"
+	lobbyFolder.Parent = _mapFolder
+
+	local floorTop = S.FLOOR_THICKNESS / 2
+	local wallY = S.WALL_HEIGHT / 2 + floorTop
+
+	-- Hangar dimensions
+	local hangarWidth = 160
+	local hangarDepth = 160 -- Z range: +180 to +340
+	local hangarHeight = 40 -- Taller than normal station (20 studs) for grand lobby feel
+	local hangarStartZ = 180
+	local hangarCenterZ = hangarStartZ + hangarDepth / 2 -- Z = 260
+	local hangarWallY = hangarHeight / 2 + floorTop
+
+	-- ======================================
+	-- 1. Hangar Shell (floor, walls, ceiling)
+	-- ======================================
+
+	-- Hangar floor
+	self:_createPart({
+		Name = "LobbyFloor",
+		Size = Vector3.new(hangarWidth, S.FLOOR_THICKNESS, hangarDepth),
+		Position = Vector3.new(0, 0, hangarCenterZ),
+		Color = Color3.fromRGB(25, 25, 35), -- Slightly darker than station floor
+		Parent = lobbyFolder,
+	})
+
+	-- Left wall
+	self:_createPart({
+		Name = "LobbyWallLeft",
+		Size = Vector3.new(S.WALL_THICKNESS, hangarHeight, hangarDepth),
+		Position = Vector3.new(-(hangarWidth / 2 + S.WALL_THICKNESS / 2), hangarWallY, hangarCenterZ),
+		Color = C.WALL,
+		Parent = lobbyFolder,
+	})
+
+	-- Right wall
+	self:_createPart({
+		Name = "LobbyWallRight",
+		Size = Vector3.new(S.WALL_THICKNESS, hangarHeight, hangarDepth),
+		Position = Vector3.new(hangarWidth / 2 + S.WALL_THICKNESS / 2, hangarWallY, hangarCenterZ),
+		Color = C.WALL,
+		Parent = lobbyFolder,
+	})
+
+	-- Back wall (+Z end)
+	self:_createPart({
+		Name = "LobbyWallBack",
+		Size = Vector3.new(hangarWidth + S.WALL_THICKNESS * 2, hangarHeight, S.WALL_THICKNESS),
+		Position = Vector3.new(0, hangarWallY, hangarStartZ + hangarDepth + S.WALL_THICKNESS / 2),
+		Color = C.WALL,
+		Parent = lobbyFolder,
+	})
+
+	-- Front wall (at Z = hangarStartZ, with large opening for passage from spawn)
+	-- Split into two sections with a wide central opening (30 studs wide)
+	local lobbyDoorWidth = 30
+	local sideWallWidth = (hangarWidth - lobbyDoorWidth) / 2
+
+	-- Front wall left section
+	self:_createPart({
+		Name = "LobbyWallFrontLeft",
+		Size = Vector3.new(sideWallWidth, hangarHeight, S.WALL_THICKNESS),
+		Position = Vector3.new(-(lobbyDoorWidth / 2 + sideWallWidth / 2), hangarWallY, hangarStartZ),
+		Color = C.WALL,
+		Parent = lobbyFolder,
+	})
+
+	-- Front wall right section
+	self:_createPart({
+		Name = "LobbyWallFrontRight",
+		Size = Vector3.new(sideWallWidth, hangarHeight, S.WALL_THICKNESS),
+		Position = Vector3.new(lobbyDoorWidth / 2 + sideWallWidth / 2, hangarWallY, hangarStartZ),
+		Color = C.WALL,
+		Parent = lobbyFolder,
+	})
+
+	-- Ceiling
+	self:_createPart({
+		Name = "LobbyCeiling",
+		Size = Vector3.new(hangarWidth, S.WALL_THICKNESS, hangarDepth),
+		Position = Vector3.new(0, floorTop + hangarHeight + S.WALL_THICKNESS / 2, hangarCenterZ),
+		Color = Color3.fromRGB(20, 18, 28),
+		Parent = lobbyFolder,
+	})
+
+	-- ======================================
+	-- 2. Neon accent strips (arcade atmosphere)
+	-- ======================================
+
+	-- Wall-floor junction strips
+	-- Left wall (cyan)
+	self:_createNeonStrip({
+		position = Vector3.new(-(hangarWidth / 2) + T / 2, floorTop + T / 2, hangarCenterZ),
+		size = Vector3.new(T, T, hangarDepth),
+		color = C.CYAN,
+		parent = lobbyFolder,
+	})
+
+	-- Right wall (magenta)
+	self:_createNeonStrip({
+		position = Vector3.new(hangarWidth / 2 - T / 2, floorTop + T / 2, hangarCenterZ),
+		size = Vector3.new(T, T, hangarDepth),
+		color = C.MAGENTA,
+		parent = lobbyFolder,
+	})
+
+	-- Back wall bottom (cyan)
+	self:_createNeonStrip({
+		position = Vector3.new(0, floorTop + T / 2, hangarStartZ + hangarDepth - T / 2),
+		size = Vector3.new(hangarWidth, T, T),
+		color = C.CYAN,
+		parent = lobbyFolder,
+	})
+
+	-- Mid-height wall accents (horizontal neon lines at Y = wallY)
+	-- Left wall mid-strip (purple)
+	self:_createNeonStrip({
+		position = Vector3.new(-(hangarWidth / 2) + T / 2, hangarWallY, hangarCenterZ),
+		size = Vector3.new(T, T, hangarDepth),
+		color = C.PURPLE,
+		parent = lobbyFolder,
+	})
+
+	-- Right wall mid-strip (purple)
+	self:_createNeonStrip({
+		position = Vector3.new(hangarWidth / 2 - T / 2, hangarWallY, hangarCenterZ),
+		size = Vector3.new(T, T, hangarDepth),
+		color = C.PURPLE,
+		parent = lobbyFolder,
+	})
+
+	-- Ceiling-wall junction strips (magenta)
+	local ceilY = floorTop + hangarHeight - T / 2
+	self:_createNeonStrip({
+		position = Vector3.new(-(hangarWidth / 2) + T / 2, ceilY, hangarCenterZ),
+		size = Vector3.new(T, T, hangarDepth),
+		color = C.MAGENTA,
+		parent = lobbyFolder,
+	})
+
+	self:_createNeonStrip({
+		position = Vector3.new(hangarWidth / 2 - T / 2, ceilY, hangarCenterZ),
+		size = Vector3.new(T, T, hangarDepth),
+		color = C.MAGENTA,
+		parent = lobbyFolder,
+	})
+
+	-- Floor guide strips (neon lines leading from entrance to countdown display)
+	for _, xOffset in { -8, 8 } do
+		self:_createNeonStrip({
+			position = Vector3.new(xOffset, floorTop + T / 2, hangarCenterZ),
+			size = Vector3.new(T, T, hangarDepth - 40),
+			color = C.CYAN,
+			parent = lobbyFolder,
+			brightness = 0.6,
+			range = 5,
+		})
+	end
+
+	-- Support pillars with neon accents (4 pillars inside the hangar)
+	local pillarPositions = {
+		Vector3.new(-50, 0, hangarStartZ + 40),
+		Vector3.new(50, 0, hangarStartZ + 40),
+		Vector3.new(-50, 0, hangarStartZ + 120),
+		Vector3.new(50, 0, hangarStartZ + 120),
+	}
+
+	for i, pillarPos in pillarPositions do
+		local pillar = self:_createPart({
+			Name = "LobbyPillar" .. i,
+			Size = Vector3.new(4, hangarHeight, 4),
+			Position = Vector3.new(pillarPos.X, hangarWallY, pillarPos.Z),
+			Color = C.WALL,
+			Parent = lobbyFolder,
+		})
+
+		-- Neon strip on each pillar face
+		self:_createNeonStrip({
+			position = Vector3.new(pillarPos.X, hangarWallY, pillarPos.Z + 2 + T / 2),
+			size = Vector3.new(4, hangarHeight, T),
+			color = if i % 2 == 0 then C.CYAN else C.MAGENTA,
+			parent = lobbyFolder,
+			brightness = 1.2,
+			range = 10,
+		})
+	end
+
+	-- ======================================
+	-- 3. Countdown display wall
+	-- ======================================
+
+	local countdownZ = hangarStartZ + hangarDepth - 10 -- Near back wall
+
+	-- Display panel (large dark Part with SurfaceGui)
+	local countdownPanel = self:_createPart({
+		Name = "CountdownPanel",
+		Size = Vector3.new(20, 10, 1),
+		Position = Vector3.new(0, floorTop + 18, countdownZ),
+		Color = Color3.fromRGB(10, 8, 15),
+		Parent = lobbyFolder,
+	})
+
+	-- Neon border around the countdown display
+	-- Top border
+	self:_createNeonStrip({
+		position = Vector3.new(0, floorTop + 18 + 5 + T / 2, countdownZ + 0.5 + T / 2),
+		size = Vector3.new(20 + T * 2, T, T),
+		color = C.CYAN,
+		parent = lobbyFolder,
+		brightness = 2,
+		range = 15,
+	})
+	-- Bottom border
+	self:_createNeonStrip({
+		position = Vector3.new(0, floorTop + 18 - 5 - T / 2, countdownZ + 0.5 + T / 2),
+		size = Vector3.new(20 + T * 2, T, T),
+		color = C.CYAN,
+		parent = lobbyFolder,
+		brightness = 2,
+		range = 15,
+	})
+	-- Left border
+	self:_createNeonStrip({
+		position = Vector3.new(-10 - T / 2, floorTop + 18, countdownZ + 0.5 + T / 2),
+		size = Vector3.new(T, 10, T),
+		color = C.CYAN,
+		parent = lobbyFolder,
+		brightness = 2,
+		range = 15,
+	})
+	-- Right border
+	self:_createNeonStrip({
+		position = Vector3.new(10 + T / 2, floorTop + 18, countdownZ + 0.5 + T / 2),
+		size = Vector3.new(T, 10, T),
+		color = C.CYAN,
+		parent = lobbyFolder,
+		brightness = 2,
+		range = 15,
+	})
+
+	-- SurfaceGui on countdown panel
+	local countdownGui = Instance.new("SurfaceGui")
+	countdownGui.Name = "CountdownDisplay"
+	countdownGui.Face = Enum.NormalId.Front
+	countdownGui.SizingMode = Enum.SurfaceGuiSizingMode.PixelsPerStud
+	countdownGui.PixelsPerStud = 50
+	countdownGui.Parent = countdownPanel
+
+	local countdownLabel = Instance.new("TextLabel")
+	countdownLabel.Name = "CountdownText"
+	countdownLabel.Size = UDim2.new(1, 0, 1, 0)
+	countdownLabel.BackgroundTransparency = 1
+	countdownLabel.Text = "READY UP"
+	countdownLabel.TextColor3 = C.CYAN
+	countdownLabel.Font = Enum.Font.Code
+	countdownLabel.TextScaled = true
+	countdownLabel.Parent = countdownGui
+
+	-- ======================================
+	-- 4. Mode selector display panels
+	-- ======================================
+
+	local modeZ = hangarStartZ + 30 -- Near entrance
+	local modeY = floorTop + 12
+	local modes = {
+		{ name = "NORMAL", color = Color3.fromRGB(0, 200, 100), x = -20 },
+		{ name = "HARD", color = Color3.fromRGB(255, 50, 50), x = 0 },
+		{ name = "ENDLOS", color = Color3.fromRGB(160, 50, 255), x = 20 },
+	}
+
+	for _, mode in modes do
+		local panel = self:_createPart({
+			Name = "ModePanel_" .. mode.name,
+			Size = Vector3.new(12, 8, 1),
+			Position = Vector3.new(mode.x, modeY, modeZ),
+			Color = Color3.fromRGB(15, 12, 22),
+			Parent = lobbyFolder,
+		})
+
+		-- PointLight per mode panel
+		local modeLight = Instance.new("PointLight")
+		modeLight.Color = mode.color
+		modeLight.Brightness = 1.5
+		modeLight.Range = 12
+		modeLight.Shadows = false
+		modeLight.Parent = panel
+
+		-- Neon border around mode panel
+		self:_createNeonStrip({
+			position = Vector3.new(mode.x, modeY + 4 + T / 2, modeZ),
+			size = Vector3.new(12, T, 1),
+			color = mode.color,
+			parent = lobbyFolder,
+		})
+		self:_createNeonStrip({
+			position = Vector3.new(mode.x, modeY - 4 - T / 2, modeZ),
+			size = Vector3.new(12, T, 1),
+			color = mode.color,
+			parent = lobbyFolder,
+		})
+
+		-- SurfaceGui with mode label
+		local modeGui = Instance.new("SurfaceGui")
+		modeGui.Name = "ModeLabel"
+		modeGui.Face = Enum.NormalId.Front
+		modeGui.SizingMode = Enum.SurfaceGuiSizingMode.PixelsPerStud
+		modeGui.PixelsPerStud = 40
+		modeGui.Parent = panel
+
+		local modeLabel = Instance.new("TextLabel")
+		modeLabel.Name = "Text"
+		modeLabel.Size = UDim2.new(1, 0, 1, 0)
+		modeLabel.BackgroundTransparency = 1
+		modeLabel.Text = mode.name
+		modeLabel.TextColor3 = mode.color
+		modeLabel.Font = Enum.Font.Code
+		modeLabel.TextScaled = true
+		modeLabel.Parent = modeGui
+	end
+
+	-- ======================================
+	-- 5. Player ready stations (8 circular floor pads)
+	-- ======================================
+
+	local padsZ = hangarCenterZ + 10 -- Slightly behind center, facing countdown
+	local padRadius = 30 -- Semicircle radius
+	local maxPads = GameConfig.MAX_PLAYERS -- 8
+
+	for i = 1, maxPads do
+		-- Arrange in semicircle facing the back wall (countdown display)
+		local angle = math.pi * (i - 1) / (maxPads - 1) -- 0 to pi
+		local padX = -padRadius * math.cos(angle) -- Left to right
+		local padZ = padsZ - padRadius * math.sin(angle) * 0.5 -- Slight depth offset
+
+		local pad = Instance.new("Part")
+		pad.Name = "ReadyPad_" .. i
+		pad.Shape = Enum.PartType.Cylinder
+		pad.Anchored = true
+		pad.Material = Enum.Material.Neon
+		pad.Color = Color3.fromRGB(40, 35, 55) -- Dim by default
+		pad.Size = Vector3.new(1, 5, 5) -- Cylinder: height=1, diameter=5
+		pad.CFrame = CFrame.new(padX, floorTop + 0.5, padZ) * CFrame.Angles(0, 0, math.rad(90))
+		pad.Transparency = 0.3
+		pad.CanCollide = false -- Walkable floor beneath
+		pad.Parent = lobbyFolder
+
+		-- Dim PointLight per pad
+		local padLight = Instance.new("PointLight")
+		padLight.Color = C.CYAN
+		padLight.Brightness = 0.3
+		padLight.Range = 6
+		padLight.Shadows = false
+		padLight.Parent = pad
+	end
+
+	-- ======================================
+	-- 6. Practice shooting range
+	-- ======================================
+
+	-- Shooting range on -X side (left) of the hangar
+	local rangeFolder = Instance.new("Folder")
+	rangeFolder.Name = "ShootingRange"
+	rangeFolder.Parent = lobbyFolder
+
+	local rangeStartX = -hangarWidth / 2 + 5
+	local rangeWidth = 40
+	local rangeDepth = 30
+	local rangeCenterX = rangeStartX + rangeWidth / 2
+	local rangeCenterZ = hangarStartZ + hangarDepth - 40 -- Near back of hangar
+
+	-- Range floor (slightly different color for visual distinction)
+	self:_createPart({
+		Name = "RangeFloor",
+		Size = Vector3.new(rangeWidth, 0.2, rangeDepth),
+		Position = Vector3.new(rangeCenterX, floorTop + 0.1, rangeCenterZ),
+		Color = Color3.fromRGB(30, 25, 40),
+		Parent = rangeFolder,
+	})
+
+	-- Barrier wall separating range from main lobby
+	self:_createPart({
+		Name = "RangeBarrier",
+		Size = Vector3.new(S.WALL_THICKNESS, 6, rangeDepth),
+		Position = Vector3.new(rangeCenterX + rangeWidth / 2, floorTop + 3, rangeCenterZ),
+		Color = C.WALL,
+		Parent = rangeFolder,
+	})
+
+	-- Neon border around range perimeter
+	self:_createNeonStrip({
+		position = Vector3.new(rangeCenterX, floorTop + T / 2, rangeCenterZ + rangeDepth / 2 - T / 2),
+		size = Vector3.new(rangeWidth, T, T),
+		color = C.MAGENTA,
+		parent = rangeFolder,
+	})
+	self:_createNeonStrip({
+		position = Vector3.new(rangeCenterX, floorTop + T / 2, rangeCenterZ - rangeDepth / 2 + T / 2),
+		size = Vector3.new(rangeWidth, T, T),
+		color = C.MAGENTA,
+		parent = rangeFolder,
+	})
+
+	-- Range sign
+	local rangeSign = self:_createPart({
+		Name = "RangeSign",
+		Size = Vector3.new(10, 3, 0.5),
+		Position = Vector3.new(rangeCenterX, floorTop + 8, rangeCenterZ - rangeDepth / 2 + 1),
+		Color = Color3.fromRGB(15, 12, 22),
+		Parent = rangeFolder,
+	})
+
+	local rangeSignGui = Instance.new("SurfaceGui")
+	rangeSignGui.Name = "SignLabel"
+	rangeSignGui.Face = Enum.NormalId.Front
+	rangeSignGui.SizingMode = Enum.SurfaceGuiSizingMode.PixelsPerStud
+	rangeSignGui.PixelsPerStud = 40
+	rangeSignGui.Parent = rangeSign
+
+	local rangeSignLabel = Instance.new("TextLabel")
+	rangeSignLabel.Name = "Text"
+	rangeSignLabel.Size = UDim2.new(1, 0, 1, 0)
+	rangeSignLabel.BackgroundTransparency = 1
+	rangeSignLabel.Text = "SHOOTING RANGE"
+	rangeSignLabel.TextColor3 = C.MAGENTA
+	rangeSignLabel.Font = Enum.Font.Code
+	rangeSignLabel.TextScaled = true
+	rangeSignLabel.Parent = rangeSignGui
+
+	-- Target dummies (5 targets at varying distances)
+	local targetPositions = {
+		{ x = rangeCenterX - 12, z = rangeCenterZ + 5, dist = "close" },
+		{ x = rangeCenterX - 5, z = rangeCenterZ + 8, dist = "mid" },
+		{ x = rangeCenterX + 3, z = rangeCenterZ + 12, dist = "far" },
+		{ x = rangeCenterX + 10, z = rangeCenterZ + 6, dist = "mid" },
+		{ x = rangeCenterX - 8, z = rangeCenterZ + 14, dist = "far" },
+	}
+
+	for tIdx, tPos in targetPositions do
+		-- Target body (tall cylinder representing humanoid silhouette)
+		local targetBody = self:_createPart({
+			Name = "Target_" .. tIdx,
+			Size = Vector3.new(2, 5, 1),
+			Position = Vector3.new(tPos.x, floorTop + 2.5, tPos.z),
+			Color = Color3.fromRGB(180, 50, 50),
+			Parent = rangeFolder,
+		})
+
+		-- Target head (small sphere on top)
+		local targetHead = Instance.new("Part")
+		targetHead.Name = "TargetHead_" .. tIdx
+		targetHead.Shape = Enum.PartType.Ball
+		targetHead.Anchored = true
+		targetHead.Material = Enum.Material.SmoothPlastic
+		targetHead.Color = Color3.fromRGB(220, 80, 80)
+		targetHead.Size = Vector3.new(1.5, 1.5, 1.5)
+		targetHead.Position = Vector3.new(tPos.x, floorTop + 5.75, tPos.z)
+		targetHead.CanCollide = true
+		targetHead.Parent = rangeFolder
+
+		-- Neon ring at base of target
+		self:_createNeonStrip({
+			position = Vector3.new(tPos.x, floorTop + T / 2, tPos.z),
+			size = Vector3.new(3, T, 3),
+			color = C.MAGENTA,
+			parent = rangeFolder,
+			brightness = 0.8,
+			range = 4,
+		})
+	end
+
+	-- ======================================
+	-- 7. Shop access doorway
+	-- ======================================
+
+	-- Create a doorway on the +X side of the hangar connecting to the shop zone
+	-- Shop is at X ~55 (center), Z ~100. Hangar starts at Z = 180.
+	-- Add a passage from the hangar to the shop: a corridor at Z ~180 (hangar entrance)
+	-- leading back toward the spawn area which already connects to the shop.
+	-- Simplest: place a second shop NPC/prompt inside the hangar lobby.
+
+	local shopNpcLobby = self:_createPart({
+		Name = "LobbyShopNPC",
+		Size = Vector3.new(2, 5, 2),
+		Position = Vector3.new(50, floorTop + 2.5, hangarStartZ + 40),
+		Color = Color3.fromRGB(100, 100, 100),
+		Parent = lobbyFolder,
+	})
+
+	-- ProximityPrompt for shop interaction
+	local shopPrompt = Instance.new("ProximityPrompt")
+	shopPrompt.Name = "ShopPrompt"
+	shopPrompt.ActionText = "Open Shop"
+	shopPrompt.ObjectText = "Weapon Shop"
+	shopPrompt.MaxActivationDistance = GameConfig.ECONOMY.SHOP_PROXIMITY_DISTANCE
+	shopPrompt.HoldDuration = 0
+	shopPrompt.Parent = shopNpcLobby
+
+	-- BillboardGui label for shop NPC
+	local shopBillboard = Instance.new("BillboardGui")
+	shopBillboard.Name = "Label"
+	shopBillboard.Size = UDim2.new(4, 0, 1, 0)
+	shopBillboard.StudsOffset = Vector3.new(0, 3, 0)
+	shopBillboard.AlwaysOnTop = true
+	shopBillboard.Parent = shopNpcLobby
+
+	local shopLabel = Instance.new("TextLabel")
+	shopLabel.Name = "Text"
+	shopLabel.Size = UDim2.new(1, 0, 1, 0)
+	shopLabel.BackgroundTransparency = 1
+	shopLabel.Text = "Weapon Shop"
+	shopLabel.TextColor3 = C.CYAN
+	shopLabel.TextScaled = true
+	shopLabel.Font = Enum.Font.SciFi
+	shopLabel.Parent = shopBillboard
+
+	-- ======================================
+	-- 8. Atmosphere lighting
+	-- ======================================
+
+	-- Main hangar ceiling lights (bright PointLights on ceiling)
+	local ceilingLightPositions = {
+		Vector3.new(-30, floorTop + hangarHeight - 1, hangarCenterZ - 30),
+		Vector3.new(30, floorTop + hangarHeight - 1, hangarCenterZ - 30),
+		Vector3.new(-30, floorTop + hangarHeight - 1, hangarCenterZ + 30),
+		Vector3.new(30, floorTop + hangarHeight - 1, hangarCenterZ + 30),
+		Vector3.new(0, floorTop + hangarHeight - 1, hangarCenterZ),
+	}
+
+	for lIdx, lightPos in ceilingLightPositions do
+		local lightAnchor = self:_createPart({
+			Name = "CeilingLight_" .. lIdx,
+			Size = Vector3.new(2, 0.5, 2),
+			Position = lightPos,
+			Color = C.CYAN,
+			Material = Enum.Material.Neon,
+			Transparency = 0.5,
+			Parent = lobbyFolder,
+		})
+
+		local ceilingLight = Instance.new("PointLight")
+		ceilingLight.Color = if lIdx % 2 == 0 then C.CYAN else C.MAGENTA
+		ceilingLight.Brightness = 1.5
+		ceilingLight.Range = 40
+		ceilingLight.Shadows = false
+		ceilingLight.Parent = lightAnchor
+	end
+
+	-- Entrance doorframe neon strips
+	self:_createNeonStrip({
+		position = Vector3.new(-lobbyDoorWidth / 2 - T / 2, hangarWallY, hangarStartZ),
+		size = Vector3.new(T, hangarHeight, S.WALL_THICKNESS + 1),
+		color = C.CYAN,
+		parent = lobbyFolder,
+		brightness = 2,
+		range = 12,
+	})
+
+	self:_createNeonStrip({
+		position = Vector3.new(lobbyDoorWidth / 2 + T / 2, hangarWallY, hangarStartZ),
+		size = Vector3.new(T, hangarHeight, S.WALL_THICKNESS + 1),
+		color = C.CYAN,
+		parent = lobbyFolder,
+		brightness = 2,
+		range = 12,
+	})
+
+	-- Top of entrance doorframe
+	self:_createNeonStrip({
+		position = Vector3.new(0, floorTop + hangarHeight + T / 2, hangarStartZ),
+		size = Vector3.new(lobbyDoorWidth, T, S.WALL_THICKNESS + 1),
+		color = C.CYAN,
+		parent = lobbyFolder,
+		brightness = 2,
+		range = 12,
+	})
 end
 
 return EnvironmentService
