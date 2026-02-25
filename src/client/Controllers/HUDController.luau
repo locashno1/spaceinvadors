@@ -889,6 +889,24 @@ function HUDController:_connectRemotes()
 		end
 	end)
 
+	-- 14b. CurrencyUpdate -- real-time currency balance updates from EconomyService
+	local currencyUpdateRemote = Net:RemoteEvent("CurrencyUpdate")
+	currencyUpdateRemote.OnClientEvent:Connect(function(currencyType: string, newBalance: number, delta: number)
+		if currencyType == "dollars" then
+			self:_updateDollarDisplay(newBalance)
+			-- Brief gold pulse on dollar counter
+			if delta > 0 and self._dollarLabel then
+				self:_pulseCurrencyLabel(self._dollarLabel, Color3.fromRGB(255, 200, 0))
+			end
+		elseif currencyType == "stars" then
+			self:_updateStarDisplay(newBalance)
+			-- Brief cyan pulse on star counter
+			if delta > 0 and self._starLabel then
+				self:_pulseCurrencyLabel(self._starLabel, Color3.fromRGB(0, 220, 255))
+			end
+		end
+	end)
+
 	-- 14. Tab key for scoreboard toggle
 	local lastScoreboardRequest = 0
 	UserInputService.InputBegan:Connect(function(input: InputObject, gameProcessed: boolean)
@@ -1273,6 +1291,52 @@ function HUDController:_populateScoreboard(data: any)
 			xOff += columnWidths[colIdx]
 		end
 	end
+end
+
+----------------------------------------------------------------------
+-- Currency Display Helpers
+----------------------------------------------------------------------
+
+--[[
+	_updateDollarDisplay: Set target dollar value for odometer animation.
+	Called by CurrencyUpdate remote.
+
+	@param newBalance number -- updated dollar balance from server
+]]
+function HUDController:_updateDollarDisplay(newBalance: number)
+	self._targetDollars = newBalance
+end
+
+--[[
+	_updateStarDisplay: Set target star value for odometer animation.
+	Called by CurrencyUpdate remote.
+
+	@param newBalance number -- updated star balance from server
+]]
+function HUDController:_updateStarDisplay(newBalance: number)
+	self._targetStars = newBalance
+end
+
+--[[
+	_pulseCurrencyLabel: Brief scale + color flash on a currency label
+	when the balance changes. Subtle effect since this fires frequently.
+
+	@param label TextLabel -- the currency value label to pulse
+	@param pulseColor Color3 -- flash color (gold for dollars, cyan for stars)
+]]
+function HUDController:_pulseCurrencyLabel(label: TextLabel, pulseColor: Color3)
+	if not label or not label.Parent then
+		return
+	end
+
+	local originalColor = label.TextColor3
+
+	-- Flash text color to pulse color then back
+	label.TextColor3 = pulseColor
+	local tweenInfo = TweenInfo.new(0.3, Enum.EasingStyle.Quad, Enum.EasingDirection.Out)
+	TweenService:Create(label, tweenInfo, {
+		TextColor3 = originalColor,
+	}):Play()
 end
 
 return HUDController

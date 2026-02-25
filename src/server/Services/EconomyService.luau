@@ -29,6 +29,7 @@ local GameConfig = require(ReplicatedStorage.Shared.Config.GameConfig)
 local RemoteService: any = nil
 local DataService: any = nil
 local WaveService: any = nil
+local WeaponService: any = nil
 
 ----------------------------------------------------------------------
 -- Module
@@ -96,6 +97,13 @@ function EconomyService:OnStart()
 	end)
 	if not ok then
 		WaveService = nil
+	end
+
+	ok, WeaponService = pcall(function()
+		return require(ServerServices:FindFirstChild("WeaponService"))
+	end)
+	if not ok then
+		WeaponService = nil
 	end
 
 	-- Register purchase remote handlers
@@ -615,7 +623,18 @@ function EconomyService:HandlePurchaseUpgrade(player: Player, weaponId: string, 
 		end
 	end)
 
-	-- 9. Fire success result with new tier
+	-- 9. Refresh weapon model visual if the upgraded weapon is currently equipped
+	if WeaponService and WeaponService.GetEquippedWeaponId then
+		local equippedId = WeaponService:GetEquippedWeaponId(player)
+		if equippedId == weaponId then
+			-- Re-attach weapon model to apply updated tier visuals (visible to all players)
+			if WeaponService._attachWeaponModel then
+				WeaponService:_attachWeaponModel(player, weaponId)
+			end
+		end
+	end
+
+	-- 10. Fire success result with new tier
 	if RemoteService then
 		RemoteService:FireClient("PurchaseResult", player, "upgrade", weaponId, true,
 			statName .. " upgraded to tier " .. tostring(nextTier))

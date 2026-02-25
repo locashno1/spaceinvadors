@@ -181,6 +181,41 @@ function WeaponController:OnStart()
 
 		-- Update mobile button highlights
 		self:_updateMobileButtons()
+
+		-- Apply weapon tier visual on equip
+		task.defer(function()
+			local character = LocalPlayer.Character
+			if character then
+				local weaponModel = character:FindFirstChild("WeaponModel") :: Model?
+				if weaponModel then
+					local tier = weaponModel:GetAttribute("UpgradeTier") or 0
+					self:_applyWeaponTierVisual(weaponModel, tier)
+				end
+			end
+		end)
+	end)
+
+	-- PurchaseResult: listen for successful upgrade to refresh weapon tier visual
+	local purchaseResultRemote = Net:RemoteEvent("PurchaseResult")
+	purchaseResultRemote.OnClientEvent:Connect(function(purchaseType: string, _weaponId: string, success: boolean, _message: string)
+		if success and purchaseType == "upgrade" then
+			-- Refresh weapon model tier visual after upgrade purchase
+			task.defer(function()
+				local character = LocalPlayer.Character
+				if character then
+					local weaponModel = character:FindFirstChild("WeaponModel") :: Model?
+					if weaponModel then
+						local tier = weaponModel:GetAttribute("UpgradeTier") or 0
+						-- The server will update the model attribute shortly; wait briefly
+						task.wait(0.2)
+						if weaponModel and weaponModel.Parent then
+							tier = weaponModel:GetAttribute("UpgradeTier") or tier
+							self:_applyWeaponTierVisual(weaponModel, tier)
+						end
+					end
+				end
+			end)
+		end
 	end)
 
 	-- AmmoUpdate: server sends authoritative ammo count (overwrite prediction)
@@ -1273,6 +1308,94 @@ function WeaponController:_renderReloadEffect(weaponId: string, reloadTime: numb
 
 		Debris:AddItem(newCell, 0.4)
 	end)
+end
+
+----------------------------------------------------------------------
+-- Weapon Tier Visuals
+----------------------------------------------------------------------
+
+--[[
+	_applyWeaponTierVisual: Apply visual changes to weapon model based on upgrade tier.
+	Tier 0 (base): no change, default weapon appearance
+	Tier 1 (any stat at 1+): subtle neon glow, slight cyan tint
+	Tier 2 (any stat at 2+): stronger glow, electric blue shift
+	Tier 3 (any stat at 3+): maximum glow, gold neon accents
+
+	@param weaponModel Model -- the weapon model to modify
+	@param tier number -- display tier (0-3), max of all stat upgrades
+]]
+function WeaponController:_applyWeaponTierVisual(weaponModel: Model, tier: number)
+	if not weaponModel or not weaponModel.Parent then
+		return
+	end
+
+	local accent = weaponModel:FindFirstChild("Accent") :: BasePart?
+	local handle = weaponModel:FindFirstChild("Handle") :: BasePart?
+
+	-- Tier 0: default appearance (no modification needed)
+	if tier <= 0 then
+		return
+	end
+
+	-- Tier-based visual scheme
+	local tierColor: Color3
+	local tierBrightness: number
+	local tierRange: number
+
+	if tier == 1 then
+		-- Tier 1: subtle cyan glow
+		tierColor = Color3.fromRGB(0, 220, 255)
+		tierBrightness = 1.0
+		tierRange = 6
+	elseif tier == 2 then
+		-- Tier 2: electric blue shift, stronger glow
+		tierColor = Color3.fromRGB(50, 120, 255)
+		tierBrightness = 1.8
+		tierRange = 8
+	else
+		-- Tier 3: gold neon accents, maximum glow
+		tierColor = Color3.fromRGB(255, 200, 50)
+		tierBrightness = 2.5
+		tierRange = 10
+	end
+
+	-- Apply accent color shift
+	if accent then
+		if tier >= 3 then
+			accent.Color = tierColor
+			accent.Material = Enum.Material.Neon
+		elseif tier >= 2 then
+			-- Blend toward electric blue
+			accent.Color = tierColor
+		end
+		-- Tier 1: keep original accent color, just brighten light
+
+		-- Update or create PointLight on accent
+		local light = accent:FindFirstChildOfClass("PointLight")
+		if light then
+			light.Brightness = tierBrightness
+			light.Range = tierRange
+			if tier >= 3 then
+				light.Color = tierColor
+			elseif tier >= 2 then
+				light.Color = tierColor
+			end
+		end
+	end
+
+	-- Add a subtle glow to handle at higher tiers
+	if handle and tier >= 2 then
+		local handleLight = handle:FindFirstChild("TierGlow") :: PointLight?
+		if not handleLight then
+			handleLight = Instance.new("PointLight")
+			handleLight.Name = "TierGlow"
+			handleLight.Shadows = false
+			handleLight.Parent = handle
+		end
+		handleLight.Color = tierColor
+		handleLight.Brightness = tierBrightness * 0.5
+		handleLight.Range = tierRange * 0.6
+	end
 end
 
 ----------------------------------------------------------------------

@@ -1377,6 +1377,95 @@ function WeaponService:_createWeaponModel(weaponId: string): Model
 end
 
 --[[
+	_applyWeaponTierVisuals: Apply server-side tier visual modifications to a weapon model.
+	Reads the player's weapon upgrade tiers from DataService, calculates display tier
+	(max of damage/fireRate/range upgrades), sets UpgradeTier attribute on model,
+	and applies visual changes visible to all players.
+
+	Tier 0 (base): no change
+	Tier 1: brighten existing neon accent Parts slightly
+	Tier 2: shift neon accent color toward electric blue
+	Tier 3: shift to gold, add PointLight to handle Part
+
+	@param player Player -- weapon owner (for DataService lookup)
+	@param weaponId string -- weapon ID to look up upgrade tiers
+	@param model Model -- the weapon model to modify
+]]
+function WeaponService:_applyWeaponTierVisuals(player: Player, weaponId: string, model: Model)
+	-- Read player's weapon entry from DataService
+	local displayTier = 0
+	if DataService and DataService.GetData then
+		local data = DataService:GetData(player)
+		if data and data.weapons then
+			for _, entry in data.weapons do
+				if entry.weaponId == weaponId then
+					local dmgTier = entry.damageUpgrade or 0
+					local frTier = entry.fireRateUpgrade or 0
+					local rngTier = entry.rangeUpgrade or 0
+					displayTier = math.max(dmgTier, frTier, rngTier)
+					break
+				end
+			end
+		end
+	end
+
+	-- Set attribute on model for client-side reading
+	model:SetAttribute("UpgradeTier", displayTier)
+
+	-- Apply server-side visual modifications (replicate to all clients)
+	if displayTier <= 0 then
+		return
+	end
+
+	local accent = model:FindFirstChild("Accent") :: BasePart?
+	local handle = model:FindFirstChild("Handle") :: BasePart?
+
+	if displayTier == 1 then
+		-- Tier 1: brighten existing accent light
+		if accent then
+			local light = accent:FindFirstChildOfClass("PointLight")
+			if light then
+				light.Brightness = 1.0
+				light.Range = 6
+			end
+		end
+	elseif displayTier == 2 then
+		-- Tier 2: shift accent to electric blue, stronger glow
+		local electricBlue = Color3.fromRGB(50, 120, 255)
+		if accent then
+			accent.Color = electricBlue
+			local light = accent:FindFirstChildOfClass("PointLight")
+			if light then
+				light.Color = electricBlue
+				light.Brightness = 1.8
+				light.Range = 8
+			end
+		end
+	else
+		-- Tier 3: gold accent, brightest glow, add PointLight to handle
+		local gold = Color3.fromRGB(255, 200, 50)
+		if accent then
+			accent.Color = gold
+			local light = accent:FindFirstChildOfClass("PointLight")
+			if light then
+				light.Color = gold
+				light.Brightness = 2.5
+				light.Range = 10
+			end
+		end
+		if handle then
+			local handleLight = Instance.new("PointLight")
+			handleLight.Name = "TierGlow"
+			handleLight.Color = gold
+			handleLight.Brightness = 1.2
+			handleLight.Range = 6
+			handleLight.Shadows = false
+			handleLight.Parent = handle
+		end
+	end
+end
+
+--[[
 	_attachWeaponModel: Destroy existing weapon model on character, create new one,
 	parent to character, and attach via Motor6D to RightHand.
 
@@ -1409,6 +1498,10 @@ function WeaponService:_attachWeaponModel(player: Player, weaponId: string)
 	-- Create and attach new weapon model
 	local model = self:_createWeaponModel(weaponId)
 	model.Name = "WeaponModel"
+
+	-- Apply tier-based visual modifications (visible to all players via replication)
+	self:_applyWeaponTierVisuals(player, weaponId, model)
+
 	model.Parent = character
 
 	-- Create Motor6D to attach handle to right hand
