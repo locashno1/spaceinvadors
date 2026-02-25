@@ -12,13 +12,15 @@
 	- GetBalance: Read current balances
 	- HandlePurchaseWeapon: Full weapon purchase flow (validation, deduction, grant)
 	- HandlePurchaseUpgrade: Full upgrade purchase flow (validation, deduction, apply)
+	- SpawnStarPickup: Physical Star pickup spawning with magnet, despawn, and collection
 
 	Follows Loader lifecycle: OnInit (sync setup) then OnStart (async startup).
 
-	Requirements: ECON-01, ECON-02, ECON-03, ECON-07, ECON-09, WEAP-10
+	Requirements: ECON-01, ECON-02, ECON-03, ECON-04, ECON-05, ECON-06, ECON-07, ECON-09, WEAP-10
 ]]
 
 local Players = game:GetService("Players")
+local RunService = game:GetService("RunService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local GameConfig = require(ReplicatedStorage.Shared.Config.GameConfig)
@@ -35,6 +37,21 @@ local WaveService: any = nil
 local EconomyService = {}
 
 ----------------------------------------------------------------------
+-- Star Pickup State
+----------------------------------------------------------------------
+
+-- Active star Part tracking for cap enforcement and shared Heartbeat iteration
+local _activeStars: { Part } = {}
+local _activeStarCount: number = 0
+
+-- Per-star metadata keyed by Part reference (claimed guard, connections, value)
+local _starMeta: { [Part]: {
+	claimed: boolean,
+	value: number,
+	touchedConn: RBXScriptConnection?,
+} } = {}
+
+----------------------------------------------------------------------
 -- Lifecycle
 ----------------------------------------------------------------------
 
@@ -43,7 +60,10 @@ local EconomyService = {}
 	No yielding allowed.
 ]]
 function EconomyService:OnInit()
-	-- No state needed at init; service refs resolved in OnStart
+	-- Initialize Star pickup state
+	_activeStars = {}
+	_activeStarCount = 0
+	_starMeta = {}
 end
 
 --[[
@@ -88,6 +108,68 @@ function EconomyService:OnStart()
 			self:HandlePurchaseUpgrade(player, weaponId, statName)
 		end)
 	end
+
+	-- Shared Heartbeat for Star magnet movement and pulsing visual
+	local MAGNET_RADIUS = GameConfig.ECONOMY.STAR_MAGNET_RADIUS
+	local MAGNET_SPEED = GameConfig.ECONOMY.STAR_MAGNET_SPEED
+
+	RunService.Heartbeat:Connect(function(dt: number)
+		if _activeStarCount == 0 then
+			return
+		end
+
+		-- Collect alive player positions once per frame
+		local playerPositions: { Vector3 } = {}
+		for _, player in Players:GetPlayers() do
+			local character = player.Character
+			if character then
+				local rootPart = character:FindFirstChild("HumanoidRootPart") :: BasePart?
+				local humanoid = character:FindFirstChildOfClass("Humanoid")
+				if rootPart and humanoid and humanoid.Health > 0 then
+					table.insert(playerPositions, rootPart.Position)
+				end
+			end
+		end
+
+		-- Iterate active stars for magnet movement and pulsing
+		local clockNow = os.clock()
+		for _, star in _activeStars do
+			if not star.Parent then
+				continue
+			end
+
+			local meta = _starMeta[star]
+			if meta and meta.claimed then
+				continue
+			end
+
+			-- Pulsing visual effect: modulate size between 1.3 and 1.7
+			local pulse = 1.5 + 0.2 * math.sin(clockNow * 4)
+			star.Size = Vector3.new(pulse, pulse, pulse)
+
+			-- Magnet movement: find nearest player within radius
+			local starPos = star.Position
+			local nearestDist = MAGNET_RADIUS
+			local nearestPlayerPos: Vector3? = nil
+
+			for _, pPos in playerPositions do
+				local dist = (pPos - starPos).Magnitude
+				if dist < nearestDist then
+					nearestDist = dist
+					nearestPlayerPos = pPos
+				end
+			end
+
+			if nearestPlayerPos then
+				local direction = (nearestPlayerPos :: Vector3) - starPos
+				local dist = direction.Magnitude
+				if dist > 0.1 then
+					local moveAmount = math.min(MAGNET_SPEED * dt, dist)
+					star.Position = starPos + direction.Unit * moveAmount
+				end
+			end
+		end
+	end)
 end
 
 ----------------------------------------------------------------------
@@ -221,6 +303,143 @@ function EconomyService:GetBalance(player: Player): { dollars: number, stars: nu
 	end
 
 	return { dollars = data.dollars or 0, stars = data.stars or 0 }
+end
+
+----------------------------------------------------------------------
+-- Star Pickup System
+----------------------------------------------------------------------
+
+--[[
+	_cleanupStar: Remove a Star Part from tracking and destroy it.
+	Safe to call multiple times (idempotent).
+
+	@param star Part -- the Star Part to clean up
+]]
+local function _cleanupStar(star: Part)
+	-- Disconnect Touched connection
+	local meta = _starMeta[star]
+	if meta then
+		if meta.touchedConn then
+			meta.touchedConn:Disconnect()
+			meta.touchedConn = nil
+		end
+		_starMeta[star] = nil
+	end
+
+	-- Remove from _activeStars array
+	for i = #_activeStars, 1, -1 do
+		if _activeStars[i] == star then
+			table.remove(_activeStars, i)
+			_activeStarCount = math.max(0, _activeStarCount - 1)
+			break
+		end
+	end
+
+	-- Destroy the Part
+	if star.Parent then
+		star:Destroy()
+	end
+end
+
+--[[
+	SpawnStarPickup: Create a physical Star pickup Part at a position.
+	Server-owned neon Ball with PointLight, first-come-first-serve Touched
+	collection, server-side magnet movement, despawn timer, and active cap.
+
+	@param position Vector3 -- base position for the Star (scattered +/- 3 studs)
+	@param value number -- Star currency amount awarded on collection
+]]
+function EconomyService:SpawnStarPickup(position: Vector3, value: number)
+	-- Cap enforcement: skip spawn silently if at maximum
+	if _activeStarCount >= GameConfig.ECONOMY.MAX_ACTIVE_STARS then
+		return
+	end
+
+	-- Create the Star Part
+	local star = Instance.new("Part")
+	star.Name = "StarPickup"
+	star.Shape = Enum.PartType.Ball
+	star.Size = Vector3.new(1.5, 1.5, 1.5)
+	-- Scatter position (+/- 3 studs lateral, float 2 studs above)
+	star.Position = position + Vector3.new(
+		(math.random() - 0.5) * 6,
+		2,
+		(math.random() - 0.5) * 6
+	)
+	star.Anchored = true
+	star.CanCollide = false
+	star.Material = Enum.Material.Neon
+	star.Color = Color3.fromRGB(0, 220, 255) -- Cyan neon (retro-neon art style)
+	star.CastShadow = false
+
+	-- PointLight child for glow
+	local light = Instance.new("PointLight")
+	light.Color = Color3.fromRGB(0, 220, 255)
+	light.Brightness = 1.2
+	light.Range = 8
+	light.Shadows = false
+	light.Parent = star
+
+	-- Store value as NumberValue child (for potential future use)
+	local valueObj = Instance.new("NumberValue")
+	valueObj.Name = "StarValue"
+	valueObj.Value = value
+	valueObj.Parent = star
+
+	-- Parent to workspace
+	star.Parent = workspace
+
+	-- Track in active stars
+	table.insert(_activeStars, star)
+	_activeStarCount += 1
+
+	-- Create metadata entry with claimed guard
+	local meta = {
+		claimed = false,
+		value = value,
+		touchedConn = nil :: RBXScriptConnection?,
+	}
+	_starMeta[star] = meta
+
+	-- Touched collection: first-come-first-serve with claimed boolean guard
+	local self_ref = self
+	meta.touchedConn = star.Touched:Connect(function(hitPart: BasePart)
+		-- Fast check: already claimed?
+		if meta.claimed then
+			return
+		end
+
+		-- Get player from the touching part's character
+		local character = hitPart.Parent
+		if not character then return end
+		local player = Players:GetPlayerFromCharacter(character)
+		if not player then return end
+
+		-- Claim immediately to prevent double-award (Pitfall 2 from research)
+		meta.claimed = true
+
+		-- Award Stars via sole gateway
+		self_ref:AwardStars(player, value, "FieldPickup")
+
+		-- Get new balance for remote
+		local balance = self_ref:GetBalance(player)
+
+		-- Fire StarCollected remote to the collecting player
+		if RemoteService then
+			RemoteService:FireClient("StarCollected", player, value, balance.stars)
+		end
+
+		-- Clean up the Star Part
+		_cleanupStar(star)
+	end)
+
+	-- Despawn timer: remove after STAR_DESPAWN_TIME seconds if uncollected
+	local DESPAWN_TIME = GameConfig.ECONOMY.STAR_DESPAWN_TIME
+	task.delay(DESPAWN_TIME, function()
+		if not meta.claimed and star.Parent then
+			_cleanupStar(star)
+		end
+	end)
 end
 
 ----------------------------------------------------------------------
