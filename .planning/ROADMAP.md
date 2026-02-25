@@ -130,12 +130,12 @@ Plans:
   3. Weapon Shop NPC sells all 7 weapons for Dollars and offers 3-tier upgrades (damage +20%, fire rate +20%, range +30%) purchasable with Dollars
   4. Dollar and Star balances persist across sessions -- player keeps all earned currency after Game Over
   5. Economy has modeled currency sinks that prevent hyperinflation at high waves -- earning rates stay bounded
-**Plans**: TBD
+**Plans:** 3 plans
 
 Plans:
-- [ ] 07-01: TBD
-- [ ] 07-02: TBD
-- [ ] 07-03: TBD
+- [ ] 07-01-PLAN.md -- Server economy core: EconomyService currency gateway, GameConfig ECONOMY constants, economy remotes, Dollar earning integration (kill/wave/boss), upgrade stat multiplier application, BossService loot refactor
+- [ ] 07-02-PLAN.md -- Star pickups: physical neon Star Parts with 10% drop chance on enemy death, 3-5 guaranteed from bosses, first-come-first-serve Touched collection, magnet movement, despawn timer, active cap
+- [ ] 07-03-PLAN.md -- Client shop & visuals: ShopController tabbed UI (weapons + upgrades), purchase feedback (sound, glow, particles), HUD currency counter wiring, Star collection effects, weapon tier visual changes
 
 ### Phase 8: Multiplayer & Lobby
 **Goal**: Up to 8 players can matchmake through a lobby, teleport into a game server together, and fight aliens cooperatively with difficulty that scales to player count -- including mid-session joins
