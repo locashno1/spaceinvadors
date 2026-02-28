@@ -163,11 +163,11 @@ Plans:
   3. 2x Currency Game Pass doubles Dollar and Star earnings from gameplay
   4. All Robux transactions are processed server-side via MarketplaceService ProcessReceipt with idempotency -- no duplicate grants, no lost purchases
   5. All weapons and gameplay content remain earnable through gameplay alone -- no pay-to-win
-**Plans**: TBD
+**Plans:** 2 plans
 
 Plans:
-- [ ] 09-01: TBD
-- [ ] 09-02: TBD
+- [ ] 09-01-PLAN.md -- Server monetization infrastructure: GameConfig MONETIZATION section, MonetizationService (ProcessReceipt idempotency, Game Pass caching, VIP perks), EconomyService 2x currency multiplier, CombatService VIP respawn
+- [ ] 09-02-PLAN.md -- Client Robux shop & access points: RobuxShopController (3-tab UI: Dollars/Stars/Passes, purchase flow, neon celebration effects), HUD Robux shop button, Robux Shop NPC with ProximityPrompt
 
 ### Phase 10: Player Systems & Polish
 **Goal**: New players are guided through tutorial waves, returning players resume from checkpoints, and all players benefit from retention systems (daily rewards, promo codes, achievements) and quality-of-life settings
