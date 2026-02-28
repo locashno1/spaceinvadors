@@ -5,18 +5,20 @@
 
 	Creates a full lobby interface with mode selection (Normal/Hard/Endlos),
 	ready button with toggle, countdown timer display, 8-player ready list,
-	friend invite via SocialService, and matchmaking status indicator.
+	friend invite via SocialService, matchmaking status indicator, and
+	checkpoint start-wave selector for returning players.
 
 	All UI follows retro-arcade neon styling matching existing HUD aesthetic
 	(Enum.Font.Code, dark panels, cyan/magenta accents, rounded corners).
 	Minimum 44px touch targets for mobile friendliness (HUD-10 pattern).
 
 	Remote connections: LobbyReadyUpdate, LobbyCountdown, LobbyPlayerList,
-	GameModeSelected, MatchmakingStatus, GameStateUpdate.
+	GameModeSelected, MatchmakingStatus, GameStateUpdate, LobbyCheckpointInfo,
+	SelectStartWave.
 
 	Follows Loader lifecycle: OnInit (sync setup) then OnStart (async startup).
 
-	Requirements: MULT-02 (lobby/ready system), MULT-05 (player list)
+	Requirements: MULT-02 (lobby/ready system), MULT-05 (player list), PLYR-02 (checkpoints)
 ]]
 
 local Players = game:GetService("Players")
@@ -60,6 +62,9 @@ LobbyController._countdownContainer = nil :: Frame?
 LobbyController._playerListContainer = nil :: Frame?
 LobbyController._matchmakingLabel = nil :: TextLabel?
 LobbyController._inviteButton = nil :: TextButton?
+LobbyController._checkpointContainer = nil :: Frame?
+LobbyController._checkpointButtons = {} :: { [number]: TextButton }
+LobbyController._checkpointLabel = nil :: TextLabel?
 
 ----------------------------------------------------------------------
 -- State
@@ -72,6 +77,8 @@ LobbyController._countdownEndTime = 0 :: number
 LobbyController._playerEntries = {} :: { Frame }
 LobbyController._pulseConnection = nil :: any
 LobbyController._countdownConnection = nil :: any
+LobbyController._selectedStartWave = 1 :: number
+LobbyController._highestCheckpointWave = 0 :: number
 
 ----------------------------------------------------------------------
 -- Lifecycle
@@ -88,9 +95,13 @@ function LobbyController:OnInit()
 	self._countdownEndTime = 0
 	self._modeButtons = {}
 	self._playerEntries = {}
+	self._selectedStartWave = 1
+	self._highestCheckpointWave = 0
+	self._checkpointButtons = {}
 
 	self:_createLobbyGui()
 	self:_createModeSelector()
+	self:_createCheckpointSelector()
 	self:_createReadyButton()
 	self:_createCountdownDisplay()
 	self:_createPlayerList()
@@ -204,6 +215,187 @@ function LobbyController:_createModeSelector()
 
 	-- Highlight default mode
 	self:_updateModeHighlight("Normal")
+end
+
+--[[
+	_createCheckpointSelector: Start-Welle dropdown selector below mode buttons.
+	Shows available checkpoint waves based on player's highestCheckpointWave.
+	Locked waves are grayed out with a lock indicator.
+]]
+function LobbyController:_createCheckpointSelector()
+	local gui = self._lobbyGui
+	if not gui then
+		return
+	end
+
+	local container = Instance.new("Frame")
+	container.Name = "CheckpointSelector"
+	container.Position = UDim2.new(0.3, 0, 0.15, 0)
+	container.Size = UDim2.new(0.4, 0, 0.15, 0)
+	container.BackgroundColor3 = PANEL_BG
+	container.BackgroundTransparency = 0.3
+	container.BorderSizePixel = 0
+	container.Parent = gui
+
+	local corner = Instance.new("UICorner")
+	corner.CornerRadius = UDim.new(0, 8)
+	corner.Parent = container
+
+	local stroke = Instance.new("UIStroke")
+	stroke.Color = PANEL_BORDER
+	stroke.Thickness = 2
+	stroke.Parent = container
+
+	local padding = Instance.new("UIPadding")
+	padding.PaddingTop = UDim.new(0, 4)
+	padding.PaddingBottom = UDim.new(0, 4)
+	padding.PaddingLeft = UDim.new(0, 8)
+	padding.PaddingRight = UDim.new(0, 8)
+	padding.Parent = container
+
+	-- Label: "Start-Welle:"
+	local label = Instance.new("TextLabel")
+	label.Name = "StartWaveLabel"
+	label.Size = UDim2.new(1, 0, 0, 18)
+	label.Position = UDim2.new(0, 0, 0, 0)
+	label.BackgroundTransparency = 1
+	label.Text = "Start-Welle:"
+	label.TextColor3 = TEXT_COLOR
+	label.Font = Enum.Font.Code
+	label.TextScaled = true
+	label.TextXAlignment = Enum.TextXAlignment.Left
+	label.Parent = container
+
+	local labelConstraint = Instance.new("UITextSizeConstraint")
+	labelConstraint.MaxTextSize = 14
+	labelConstraint.Parent = label
+
+	self._checkpointLabel = label
+
+	-- Wave options container (horizontal scroll of buttons)
+	local optionsFrame = Instance.new("Frame")
+	optionsFrame.Name = "WaveOptions"
+	optionsFrame.Size = UDim2.new(1, 0, 1, -22)
+	optionsFrame.Position = UDim2.new(0, 0, 0, 22)
+	optionsFrame.BackgroundTransparency = 1
+	optionsFrame.Parent = container
+
+	local layout = Instance.new("UIListLayout")
+	layout.FillDirection = Enum.FillDirection.Horizontal
+	layout.HorizontalAlignment = Enum.HorizontalAlignment.Left
+	layout.VerticalAlignment = Enum.VerticalAlignment.Center
+	layout.Padding = UDim.new(0, 6)
+	layout.Parent = optionsFrame
+
+	self._checkpointContainer = container
+
+	-- Build initial options (only Wave 1 available until server sends checkpoint info)
+	self:_rebuildCheckpointOptions()
+end
+
+--[[
+	_rebuildCheckpointOptions: Rebuild checkpoint wave buttons based on
+	current highestCheckpointWave. Shows Welle 1 (always), plus earned
+	checkpoints in increments of CHECKPOINT_INTERVAL.
+]]
+function LobbyController:_rebuildCheckpointOptions()
+	local gui = self._lobbyGui
+	if not gui then return end
+
+	local container = gui:FindFirstChild("CheckpointSelector") :: Frame?
+	if not container then return end
+
+	local optionsFrame = container:FindFirstChild("WaveOptions") :: Frame?
+	if not optionsFrame then return end
+
+	-- Clear existing buttons
+	for _, child in optionsFrame:GetChildren() do
+		if child:IsA("TextButton") then
+			child:Destroy()
+		end
+	end
+	self._checkpointButtons = {}
+
+	local interval = GameConfig.CHECKPOINT_INTERVAL
+	local maxWave = self._highestCheckpointWave
+
+	-- Generate available wave options: 1, 10, 20, 30, etc.
+	local waveOptions: { number } = { 1 }
+	local w = interval
+	while w <= 100 do -- reasonable upper bound
+		table.insert(waveOptions, w)
+		w += interval
+	end
+
+	for _, wave in waveOptions do
+		local isAvailable = (wave == 1) or (wave <= maxWave)
+		local isSelected = (wave == self._selectedStartWave)
+
+		local btn = Instance.new("TextButton")
+		btn.Name = "Wave_" .. tostring(wave)
+		btn.Size = UDim2.new(0, 60, 0, 32)
+		btn.BackgroundColor3 = if isSelected then Color3.fromRGB(0, 80, 100) else PANEL_BG
+		btn.BackgroundTransparency = if isSelected then 0.2 else 0.5
+		btn.BorderSizePixel = 0
+		btn.Font = Enum.Font.Code
+		btn.TextScaled = true
+		btn.Parent = optionsFrame
+
+		local sizeConstraint = Instance.new("UISizeConstraint")
+		sizeConstraint.MinSize = Vector2.new(44, 32)
+		sizeConstraint.Parent = btn
+
+		local btnCorner = Instance.new("UICorner")
+		btnCorner.CornerRadius = UDim.new(0, 6)
+		btnCorner.Parent = btn
+
+		local btnStroke = Instance.new("UIStroke")
+		btnStroke.Name = "WaveStroke"
+		btnStroke.Thickness = if isSelected then 2 else 1
+		btnStroke.Parent = btn
+
+		local textConstraint = Instance.new("UITextSizeConstraint")
+		textConstraint.MaxTextSize = 13
+		textConstraint.Parent = btn
+
+		if isAvailable then
+			btn.Text = "W" .. tostring(wave)
+			btn.TextColor3 = if isSelected then TEXT_COLOR else TEXT_WHITE
+			btnStroke.Color = if isSelected then TEXT_COLOR else READY_DIM
+
+			local capturedWave = wave -- capture for closure
+			btn.MouseButton1Click:Connect(function()
+				self:_selectStartWave(capturedWave)
+			end)
+		else
+			-- Locked: grayed out with lock symbol
+			btn.Text = "W" .. tostring(wave) .. " X"
+			btn.TextColor3 = READY_DIM
+			btnStroke.Color = Color3.fromRGB(50, 45, 60)
+			btn.Active = false
+		end
+
+		self._checkpointButtons[wave] = btn
+	end
+end
+
+--[[
+	_selectStartWave: Select a start wave and notify server.
+
+	@param wave number -- Selected start wave
+]]
+function LobbyController:_selectStartWave(wave: number)
+	if self._countdownActive then return end
+	if wave == self._selectedStartWave then return end
+
+	self._selectedStartWave = wave
+
+	-- Notify server
+	local selectRemote = Net:RemoteEvent("SelectStartWave")
+	selectRemote:FireServer(wave)
+
+	-- Rebuild options to update visual selection
+	self:_rebuildCheckpointOptions()
 end
 
 --[[
@@ -512,6 +704,15 @@ function LobbyController:_connectRemotes()
 		if state == "Active" or state == "Countdown" then
 			-- Game has started, destroy lobby UI
 			self:_destroyLobbyUI()
+		end
+	end)
+
+	-- 7. LobbyCheckpointInfo -- available checkpoint waves from server
+	local checkpointRemote = Net:RemoteEvent("LobbyCheckpointInfo")
+	checkpointRemote.OnClientEvent:Connect(function(data: any)
+		if typeof(data) == "table" and typeof(data.highestCheckpointWave) == "number" then
+			self._highestCheckpointWave = data.highestCheckpointWave
+			self:_rebuildCheckpointOptions()
 		end
 	end)
 end
@@ -845,6 +1046,9 @@ function LobbyController:_destroyLobbyUI()
 	self._playerListContainer = nil
 	self._matchmakingLabel = nil
 	self._inviteButton = nil
+	self._checkpointContainer = nil
+	self._checkpointButtons = {}
+	self._checkpointLabel = nil
 end
 
 return LobbyController

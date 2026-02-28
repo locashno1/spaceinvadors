@@ -86,4 +86,7 @@ Validators.isSettingsValue = t.numberConstrained(0, 100)
 -- Promo code validator (basic type check; actual validation is server-side)
 Validators.isPromoCode = t.string
 
+-- Start wave validator (1 or multiples of CHECKPOINT_INTERVAL; service validates per-player)
+Validators.isStartWave = t.intersection(t.integer, t.numberMin(1))
+
 return Validators

@@ -740,4 +740,22 @@ Remotes.CheckpointUpdate = {
 	cooldown = nil,
 }
 
+-- Client selects start wave for checkpoint resume (lobby only)
+Remotes.SelectStartWave = {
+	name = "SelectStartWave",
+	type = "Event",
+	direction = "ClientToServer",
+	validate = t.tuple(Validators.isStartWave),
+	cooldown = 0.5,
+}
+
+-- Server sends available checkpoint waves to client on lobby join
+Remotes.LobbyCheckpointInfo = {
+	name = "LobbyCheckpointInfo",
+	type = "Event",
+	direction = "ServerToClient",
+	validate = nil,
+	cooldown = nil,
+}
+
 return Remotes

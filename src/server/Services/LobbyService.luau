@@ -15,7 +15,7 @@
 
 	Follows Loader lifecycle: OnInit (sync setup) then OnStart (async startup).
 
-	Requirements: MULT-02 (lobby/ready), MULT-03 (teleport), MULT-05 (mid-join)
+	Requirements: MULT-02 (lobby/ready), MULT-03 (teleport), MULT-05 (mid-join), PLYR-02 (checkpoint resume)
 ]]
 
 local Players = game:GetService("Players")
@@ -64,6 +64,9 @@ LobbyService._countdownConnection = nil :: any
 -- Studio bypass
 LobbyService._isStudio = false :: boolean
 
+-- Checkpoint start wave per player (Phase 10: PLYR-02)
+LobbyService._playerStartWaves = {} :: { [Player]: number }
+
 ----------------------------------------------------------------------
 -- Lifecycle
 ----------------------------------------------------------------------
@@ -79,6 +82,7 @@ function LobbyService:OnInit()
 	self._gameMode = "Normal"
 	self._gameStarted = false
 	self._isStudio = RunService:IsStudio()
+	self._playerStartWaves = {}
 
 	-- Determine server type
 	-- Reserved game servers have a PrivateServerId set and PrivateServerOwnerId == 0
@@ -201,6 +205,10 @@ function LobbyService:_initLobbyServer()
 		RemoteService:RegisterHandler("SelectGameMode", function(player: Player, mode: string)
 			self:_onSelectGameMode(player, mode)
 		end)
+
+		RemoteService:RegisterHandler("SelectStartWave", function(player: Player, wave: number)
+			self:_onSelectStartWave(player, wave)
+		end)
 	end
 
 	-- Player lifecycle
@@ -214,11 +222,15 @@ function LobbyService:_initLobbyServer()
 		if MatchmakingService then
 			MatchmakingService:UpdateLobbyCount(#Players:GetPlayers())
 		end
+
+		-- Send checkpoint info to joining player (Phase 10: PLYR-02)
+		self:_sendCheckpointInfo(player)
 	end)
 
 	Players.PlayerRemoving:Connect(function(player: Player)
-		-- Remove from ready set
+		-- Remove from ready set and start wave selection
 		self._readyPlayers[player] = nil
+		self._playerStartWaves[player] = nil
 
 		if self._gameStarted then
 			return
@@ -385,14 +397,18 @@ function LobbyService:_startGame()
 		MatchmakingService:UnregisterLobby()
 	end
 
+	-- Calculate actual start wave: minimum of all players' selected start waves
+	-- This ensures fairness -- if any player has no checkpoint, game starts from Wave 1
+	local startWave = self:_calculateStartWave()
+
 	-- Studio bypass: skip teleport, start game loop directly
 	if self._isStudio then
-		warn("[LobbyService] Studio mode -- skipping teleport, starting game directly")
+		warn("[LobbyService] Studio mode -- skipping teleport, starting game directly (startWave=" .. tostring(startWave) .. ")")
 		if RemoteService then
 			RemoteService:FireAllClients("GameStateUpdate", "Countdown")
 		end
 		if WaveService and WaveService.StartGame then
-			WaveService:StartGame()
+			WaveService:StartGame(startWave)
 		end
 		return
 	end
@@ -418,6 +434,7 @@ function LobbyService:_startGame()
 	options.ShouldReserveServer = true
 	local teleportData = {
 		gameMode = self._gameMode,
+		startWave = startWave,
 	}
 	options:SetTeleportData(teleportData)
 
@@ -504,6 +521,9 @@ function LobbyService:_initGameServer()
 	-- Alternatively, determine game mode from teleport data when first player arrives
 	-- (handled in PlayerAdded below)
 
+	-- Track whether we've read start wave from teleport data (only use first player's data)
+	local _startWaveRead = false
+
 	-- Register game server in MemoryStore for mid-session joins
 	if MatchmakingService and game.PrivateServerId ~= "" then
 		local gameServerKey = "GameServer_" .. self._gameMode
@@ -516,7 +536,7 @@ function LobbyService:_initGameServer()
 
 	-- Handle player join (mid-session)
 	Players.PlayerAdded:Connect(function(player: Player)
-		-- Try to read game mode from teleport data
+		-- Try to read game mode and start wave from teleport data
 		local playerTeleportData = nil
 		local pOk, pResult = pcall(function()
 			local joinData = player:GetJoinData()
@@ -524,6 +544,21 @@ function LobbyService:_initGameServer()
 		end)
 		if pOk and pResult and pResult.gameMode then
 			self._gameMode = pResult.gameMode
+		end
+
+		-- Phase 10: Read startWave from teleport data for checkpoint resume
+		if pOk and pResult and pResult.startWave and not _startWaveRead then
+			_startWaveRead = true
+			local startWave = pResult.startWave
+			-- If WaveService is still Idle, start with checkpoint wave
+			if WaveService and WaveService.GetState and WaveService:GetState() == "Idle" then
+				if startWave > 1 and WaveService.StartGame then
+					-- Game will be started with this start wave when lobby countdown finishes
+					-- or WaveService:StartGame is called
+					-- Store for use when game starts
+					self._playerStartWaves[player] = startWave
+				end
+			end
 		end
 
 		-- Check wave gate for mid-session joins
@@ -731,6 +766,109 @@ function LobbyService:_broadcastPlayerList()
 	end
 
 	RemoteService:FireAllClients("LobbyPlayerList", playerNames, readyStates)
+end
+
+----------------------------------------------------------------------
+-- Checkpoint Start Wave (Phase 10: PLYR-02)
+----------------------------------------------------------------------
+
+--[[
+	_onSelectStartWave: Handle a player selecting their desired start wave.
+	Validates that the wave is <= player's highestCheckpointWave and is
+	either 1 or divisible by CHECKPOINT_INTERVAL.
+
+	@param player Player
+	@param wave number -- Desired start wave
+]]
+function LobbyService:_onSelectStartWave(player: Player, wave: number)
+	if self._gameStarted or self._countdownActive then
+		return
+	end
+
+	-- Validate wave number
+	if typeof(wave) ~= "number" or wave < 1 then
+		return
+	end
+
+	local interval = GameConfig.CHECKPOINT_INTERVAL
+
+	-- Must be 1 or divisible by checkpoint interval
+	if wave ~= 1 and wave % interval ~= 0 then
+		warn("[LobbyService] Invalid start wave (not checkpoint interval): " .. tostring(wave))
+		return
+	end
+
+	-- Must be <= player's highestCheckpointWave (unless wave == 1)
+	if wave > 1 and DataService then
+		local data = DataService:GetData(player)
+		if data then
+			local maxCheckpoint = data.highestCheckpointWave or 0
+			if wave > maxCheckpoint then
+				warn("[LobbyService] Player " .. player.Name .. " tried to select wave " .. tostring(wave)
+					.. " but highest checkpoint is " .. tostring(maxCheckpoint))
+				return
+			end
+		end
+	end
+
+	self._playerStartWaves[player] = wave
+end
+
+--[[
+	_calculateStartWave: Calculate the actual start wave for the game.
+	Returns the MINIMUM of all players' selected start waves.
+	If no player has selected a wave, returns 1.
+
+	@return number
+]]
+function LobbyService:_calculateStartWave(): number
+	local minWave = math.huge
+	local hasSelection = false
+
+	for _, player in Players:GetPlayers() do
+		local selectedWave = self._playerStartWaves[player] or 1
+		minWave = math.min(minWave, selectedWave)
+		hasSelection = true
+	end
+
+	if not hasSelection or minWave == math.huge then
+		return 1
+	end
+
+	return math.max(1, minWave)
+end
+
+--[[
+	_sendCheckpointInfo: Send a player's available checkpoint waves on lobby join.
+	Reads highestCheckpointWave from player data and fires LobbyCheckpointInfo.
+
+	@param player Player
+]]
+function LobbyService:_sendCheckpointInfo(player: Player)
+	if not DataService or not RemoteService then
+		return
+	end
+
+	-- Wait a brief moment for DataService to load the player's data
+	task.spawn(function()
+		-- Wait for data to be available (up to 5 seconds)
+		local data = nil
+		for _ = 1, 10 do
+			data = DataService:GetData(player)
+			if data then break end
+			task.wait(0.5)
+		end
+
+		if not data then
+			return
+		end
+
+		local highestCheckpoint = data.highestCheckpointWave or 0
+
+		RemoteService:FireClient("LobbyCheckpointInfo", player, {
+			highestCheckpointWave = highestCheckpoint,
+		})
+	end)
 end
 
 return LobbyService

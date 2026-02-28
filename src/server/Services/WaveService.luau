@@ -662,14 +662,26 @@ end
 --[[
 	StartGame: Begin the game loop. Transitions from Idle to Countdown.
 	Called when the first player is ready or lobby countdown expires.
+
+	@param startWave number? -- Optional start wave for checkpoint resume (default 1).
+	  If startWave > 1, sets _currentWave to startWave - 1 so that Countdown:enter
+	  increments to the correct wave number.
 ]]
-function WaveService:StartGame()
+function WaveService:StartGame(startWave: number?)
 	if self._state ~= "Idle" then
 		warn("[WaveService] StartGame called but state is " .. self._state .. " (expected Idle)")
 		return
 	end
 
-	self._currentWave = 0
+	-- Support checkpoint resume: if startWave > 1, skip to that wave
+	-- Countdown:enter increments _currentWave by 1, so set to startWave - 1
+	local resolvedStart = startWave or 1
+	if resolvedStart > 1 then
+		self._currentWave = resolvedStart - 1
+	else
+		self._currentWave = 0
+	end
+
 	self:_transitionTo("Countdown")
 end
 
