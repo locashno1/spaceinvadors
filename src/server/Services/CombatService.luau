@@ -31,6 +31,7 @@ local RemoteService: any = nil
 local WaveService: any = nil
 local EnemyService: any = nil
 local WeaponService: any = nil
+local MonetizationService: any = nil
 
 local CombatService = {}
 
@@ -93,8 +94,9 @@ function CombatService:OnInit()
 	self._playerConnections = {}
 	self._turrets = {}
 
-	-- Set respawn time globally
-	Players.RespawnTime = GameConfig.PLAYER.RESPAWN_TIME
+	-- Set respawn time to a large value to disable auto-respawn.
+	-- Respawn is handled manually in _onPlayerDied with VIP-aware timing.
+	Players.RespawnTime = 999
 end
 
 --[[
@@ -135,6 +137,13 @@ function CombatService:OnStart()
 	end)
 	if not ok then
 		WeaponService = nil
+	end
+
+	ok, MonetizationService = pcall(function()
+		return require(ServerServices:FindFirstChild("MonetizationService"))
+	end)
+	if not ok then
+		MonetizationService = nil
 	end
 
 	-- Adjust SpawnLocation ForceField duration to configured value
@@ -248,6 +257,7 @@ end
 --[[
 	_onPlayerDied: Called when a player's Humanoid dies.
 	Tracks dead status, notifies client, checks game over.
+	VIP players respawn faster (3s vs 5s) per MNTZ-03/MNTZ-06.
 ]]
 function CombatService:_onPlayerDied(player: Player)
 	-- Add to dead players set
@@ -267,6 +277,26 @@ function CombatService:_onPlayerDied(player: Player)
 			WaveService:CheckGameOver()
 		end
 	end
+
+	-- VIP-aware respawn: use shorter delay for VIP players (3s vs 5s)
+	-- Override the global Players.RespawnTime by manually loading the character
+	local respawnDelay = GameConfig.PLAYER.RESPAWN_TIME
+	if MonetizationService and MonetizationService.IsVIP then
+		local isVip = false
+		local vipOk, _ = pcall(function()
+			isVip = MonetizationService:IsVIP(player)
+		end)
+		if vipOk and isVip then
+			respawnDelay = GameConfig.MONETIZATION.VIP_RESPAWN_TIME
+		end
+	end
+
+	-- Manual respawn with VIP-aware delay
+	task.delay(respawnDelay, function()
+		if player.Parent == Players then
+			player:LoadCharacter()
+		end
+	end)
 end
 
 --[[
