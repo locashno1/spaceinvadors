@@ -5,23 +5,23 @@
 See: .planning/PROJECT.md (updated 2026-02-19)
 
 **Core value:** Players experience satisfying wave-based co-op combat -- shooting aliens together on a space station must feel fun, responsive, and rewarding from the very first wave.
-**Current focus:** Phase 10: Player Systems & Polish -- In Progress
+**Current focus:** Phase 10: Player Systems & Polish -- Complete
 
 ## Current Position
 
 Phase: 10 of 10 (Player Systems & Polish)
-Plan: 4 of 5 in current phase (10-04 complete)
-Status: Phase 10 In Progress
-Last activity: 2026-02-28 -- Completed 10-04-PLAN.md
+Plan: 5 of 5 in current phase (10-05 complete)
+Status: Phase 10 Complete -- All 10 phases finished
+Last activity: 2026-02-28 -- Completed 10-05-PLAN.md
 
-Progress: [#########.] 96%
+Progress: [##########] 100%
 
 ## Performance Metrics
 
 **Velocity:**
-- Total plans completed: 26
+- Total plans completed: 27
 - Average duration: 6 min
-- Total execution time: 2.6 hours
+- Total execution time: 2.7 hours
 
 **By Phase:**
 
@@ -35,7 +35,7 @@ Progress: [#########.] 96%
 | 06-enemy-variety-bosses | 2 | 31 min | 16 min |
 
 **Recent Trend:**
-- Last 5 plans: 09-02 (5 min), 10-01 (6 min), 10-02 (6 min), 10-03 (6 min), 10-04 (5 min)
+- Last 5 plans: 10-01 (6 min), 10-02 (6 min), 10-03 (6 min), 10-04 (5 min), 10-05 (8 min)
 - Trend: Consistent fast execution (6 min avg)
 
 *Updated after each plan completion*
@@ -52,6 +52,7 @@ Progress: [#########.] 96%
 | Phase 10 P02 | 6 min | 2 tasks | 4 files |
 | Phase 10 P03 | 6 min | 2 tasks | 2 files |
 | Phase 10 P04 | 5 min | 2 tasks | 4 files |
+| Phase 10 P05 | 8 min | 2 tasks | 6 files |
 
 ## Accumulated Context
 
@@ -196,6 +197,12 @@ Recent decisions affecting current work:
 - 10-04: Shop interaction detected by listening on OpenShop, PurchaseWeapon, OpenRobuxShop remotes
 - 10-04: Kommandant NPC placed near shooting range entrance in lobby for natural discoverability
 - 10-04: Typewriter dialogue at 30 chars/second with click/touch-to-skip interruption
+- 10-05: Leaderboard panel at left side of lobby (DisplayOrder 60) with toggle button for hide/show
+- 10-05: Tab data cached per category with 60s staleness check matching server cache interval
+- 10-05: Checkpoint selector uses minimum-of-all-players rule for multiplayer fairness
+- 10-05: WaveService.StartGame accepts optional startWave parameter; sets _currentWave = startWave - 1 before Countdown
+- 10-05: Start wave included in teleport data for game server handoff
+- 10-05: LobbyCheckpointInfo sent on player join after DataService loads player data
 
 ### Pending Todos
 
@@ -208,5 +215,5 @@ None yet.
 ## Session Continuity
 
 Last session: 2026-02-28
-Stopped at: Completed 10-04-PLAN.md
-Resume file: .planning/phases/10-player-systems-polish/10-04-SUMMARY.md
+Stopped at: Completed 10-05-PLAN.md -- All phases complete
+Resume file: .planning/phases/10-player-systems-polish/10-05-SUMMARY.md

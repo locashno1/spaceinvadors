@@ -21,7 +21,7 @@ Decimal phases appear between their surrounding integers in numeric order.
 - [x] **Phase 7: Economy & Progression** - Dual currency earn/spend loops, weapon upgrades, Weapon Shop NPC, Star drops and pickups, economy balancing (completed 2026-02-25)
 - [ ] **Phase 8: Multiplayer & Lobby** - 8-player servers, lobby with ready system, TeleportService transfers, enemy scaling, mid-session join, matchmaking
 - [ ] **Phase 9: Monetization** - Robux shop for Dollars and Stars, VIP Game Pass, 2x Currency Pass, ProcessReceipt handling, no pay-to-win compliance
-- [ ] **Phase 10: Player Systems & Polish** - Tutorial waves, wave checkpoints, game over flow, settings menu, daily rewards, promo codes, achievements, highscores
+- [x] **Phase 10: Player Systems & Polish** - Tutorial waves, wave checkpoints, game over flow, settings menu, daily rewards, promo codes, achievements, highscores
 
 ## Phase Details
 
@@ -179,14 +179,14 @@ Plans:
   3. Game Over restarts from Wave 1 but player keeps all earned currencies, weapons, and items
   4. Player can access settings menu to adjust graphics quality, audio volume, and control sensitivity
   5. Daily login rewards (7-day non-punitive cycle), redeemable promo codes, achievement badges (kill/wave milestones), and per-player highscore tracking are all functional
-**Plans:** 4/5 plans executed
+**Plans:** 5/5 plans complete
 
 Plans:
-- [ ] 10-01-PLAN.md -- Server foundation: GameConfig Phase 10 constants, RemoteDefinitions, PlayerSystemsService (daily rewards, promo codes, achievements, checkpoints), LeaderboardService (OrderedDataStore rankings), WaveService restart/game-over integration
-- [ ] 10-02-PLAN.md -- Game Over & Settings: GameOverController (stats display, highscore comparison, Nochmal/Lobby buttons), SettingsController (graphics, audio, sensitivity sliders with persistence)
-- [ ] 10-03-PLAN.md -- Daily Rewards & Achievements UI: DailyRewardController (7-day calendar popup, promo code entry), AchievementController (unlock toasts, achievement panel with progress)
-- [ ] 10-04-PLAN.md -- Tutorial system: TutorialService (isolated 2-wave tutorial, NPC Kommandant dialogue), TutorialController (dialogue UI, typewriter effect, tutorial overlay), Kommandant NPC in lobby
-- [ ] 10-05-PLAN.md -- Leaderboard & Checkpoints: LeaderboardController (3-tab lobby leaderboard), checkpoint resume integration in LobbyController/LobbyService
+- [x] 10-01-PLAN.md -- Server foundation: GameConfig Phase 10 constants, RemoteDefinitions, PlayerSystemsService (daily rewards, promo codes, achievements, checkpoints), LeaderboardService (OrderedDataStore rankings), WaveService restart/game-over integration
+- [x] 10-02-PLAN.md -- Game Over & Settings: GameOverController (stats display, highscore comparison, Nochmal/Lobby buttons), SettingsController (graphics, audio, sensitivity sliders with persistence)
+- [x] 10-03-PLAN.md -- Daily Rewards & Achievements UI: DailyRewardController (7-day calendar popup, promo code entry), AchievementController (unlock toasts, achievement panel with progress)
+- [x] 10-04-PLAN.md -- Tutorial system: TutorialService (isolated 2-wave tutorial, NPC Kommandant dialogue), TutorialController (dialogue UI, typewriter effect, tutorial overlay), Kommandant NPC in lobby
+- [x] 10-05-PLAN.md -- Leaderboard & Checkpoints: LeaderboardController (3-tab lobby leaderboard), checkpoint resume integration in LobbyController/LobbyService
 
 ## Progress
 
@@ -204,8 +204,8 @@ Phases execute in numeric order: 1 -> 2 -> 3 -> 4 -> 5 -> 6 -> 7 -> 8 -> 9 -> 10
 | 7. Economy & Progression | 3/3 | Complete   | 2026-02-25 |
 | 8. Multiplayer & Lobby | 0/3 | Not started | - |
 | 9. Monetization | 0/2 | Not started | - |
-| 10. Player Systems & Polish | 4/5 | In Progress|  |
+| 10. Player Systems & Polish | 5/5 | Complete | 2026-02-28 |
 
 ---
 *Roadmap created: 2026-02-19*
-*Last updated: 2026-02-23*
+*Last updated: 2026-02-28*
