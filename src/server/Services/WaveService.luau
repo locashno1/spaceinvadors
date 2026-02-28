@@ -44,6 +44,8 @@ local BossService: any = nil
 local EconomyService: any = nil
 local ScalingService: any = nil
 local GameModeService: any = nil
+local PlayerSystemsService: any = nil
+local LeaderboardService: any = nil
 
 local WaveService = {}
 
@@ -451,12 +453,16 @@ local GameOverState: StateHandler = {
 			reason = "all_players_dead"
 		end
 
-		-- Notify clients
+		-- Notify clients of game state change
 		if RemoteService then
 			RemoteService:FireAllClients("GameStateUpdate", "GameOver")
 		end
 
-		-- Fire game over signal
+		-- Phase 10: Fire GameOverData to all clients with session stats
+		-- (PlayerSystemsService handles individual player stats, leaderboard, and achievements
+		-- via the OnGameOver signal below)
+
+		-- Fire game over signal (PlayerSystemsService listens for achievements/leaderboard/GameOverData)
 		self.OnGameOver:Fire(reason)
 	end,
 	tick = function(_self, _dt)
@@ -577,6 +583,22 @@ function WaveService:OnStart()
 	end)
 	if not ok then
 		GameModeService = nil
+	end
+
+	-- Phase 10: Resolve PlayerSystemsService for game over integration
+	ok, PlayerSystemsService = pcall(function()
+		return require(ServerServices:FindFirstChild("PlayerSystemsService"))
+	end)
+	if not ok then
+		PlayerSystemsService = nil
+	end
+
+	-- Phase 10: Resolve LeaderboardService for score updates on game over
+	ok, LeaderboardService = pcall(function()
+		return require(ServerServices:FindFirstChild("LeaderboardService"))
+	end)
+	if not ok then
+		LeaderboardService = nil
 	end
 
 	-- Connect Heartbeat for state machine ticking
@@ -803,6 +825,67 @@ end
 ]]
 function WaveService:IsBossWave(): boolean
 	return self._isBossWave
+end
+
+----------------------------------------------------------------------
+-- Phase 10: Game Restart
+----------------------------------------------------------------------
+
+--[[
+	RestartGame: Reset game state and restart from Wave 1.
+	Resets wave counter, clears enemies, resets base HP, respawns all players,
+	then transitions to Countdown for Wave 1.
+
+	Only callable from GameOver state.
+]]
+function WaveService:RestartGame()
+	if self._state ~= "GameOver" then
+		warn("[WaveService] RestartGame called but state is " .. self._state .. " (expected GameOver)")
+		return
+	end
+
+	-- Clean up any leftover wave state
+	if self._waveTrove then
+		self._waveTrove:Clean()
+		self._waveTrove = nil
+	end
+
+	-- Reset internal state
+	self._currentWave = 0
+	self._stateTimer = 0
+	self._waveEnemiesRemaining = 0
+	self._waveEnemiesTotal = 0
+	self._allEnemiesSpawned = false
+	self._isBossWave = false
+
+	-- Clear all remaining enemies
+	if EnemyService and EnemyService.ClearAllEnemies then
+		EnemyService:ClearAllEnemies()
+	end
+
+	-- Reset base HP
+	if CombatService and CombatService.ResetBase then
+		CombatService:ResetBase()
+	end
+
+	-- Respawn all players
+	for _, player in Players:GetPlayers() do
+		local character = player.Character
+		local humanoid = character and character:FindFirstChildOfClass("Humanoid")
+		if not humanoid or humanoid.Health <= 0 then
+			pcall(function()
+				player:LoadCharacter()
+			end)
+		end
+	end
+
+	-- Notify clients of restart
+	if RemoteService then
+		RemoteService:FireAllClients("GameStateUpdate", "Idle")
+	end
+
+	-- Transition to Countdown to start Wave 1
+	self:_transitionTo("Countdown")
 end
 
 return WaveService
