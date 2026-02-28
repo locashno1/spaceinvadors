@@ -119,6 +119,7 @@ function HUDController:OnInit()
 	self:_createKillfeedSection()
 	self:_createScoreboardSection()
 	self:_createNotificationSection()
+	self:_createRobuxShopButton()
 end
 
 --[[
@@ -753,6 +754,61 @@ function HUDController:_createNotificationSection()
 	layout.Parent = container
 
 	self._notificationContainer = container
+end
+
+--[[
+	_createRobuxShopButton: Persistent "R$ SHOP" button on top-right HUD.
+	Always visible (not hidden during combat -- Robux shop available at all times).
+	On click: opens RobuxShopController via lazy require.
+	MNTZ-01: Robux shop accessible via HUD button.
+]]
+function HUDController:_createRobuxShopButton()
+	local gui = self._hudGui
+	if not gui then
+		return
+	end
+
+	-- Position below the currency counters (top-right area)
+	local btn = Instance.new("TextButton")
+	btn.Name = "RobuxShopButton"
+	btn.Position = UDim2.new(0.88, 0, 0.10, 0)
+	btn.Size = UDim2.new(0.1, 0, 0, 44) -- 44px height for mobile compliance (HUD-10)
+	btn.BackgroundColor3 = Color3.fromRGB(20, 18, 30) -- PANEL_BG
+	btn.Text = "R$ SHOP"
+	btn.TextColor3 = Color3.fromRGB(255, 255, 255)
+	btn.Font = Enum.Font.Code
+	btn.TextSize = 16
+	btn.ZIndex = 5
+	btn.Parent = gui
+
+	local btnCorner = Instance.new("UICorner")
+	btnCorner.CornerRadius = UDim.new(0, 6)
+	btnCorner.Parent = btn
+
+	local btnStroke = Instance.new("UIStroke")
+	btnStroke.Color = Color3.fromRGB(255, 0, 170) -- NEON_MAGENTA border
+	btnStroke.Thickness = 2
+	btnStroke.Parent = btn
+
+	local btnSizeConstraint = Instance.new("UISizeConstraint")
+	btnSizeConstraint.MinSize = Vector2.new(80, 44) -- Mobile touch compliance
+	btnSizeConstraint.Parent = btn
+
+	-- Lazy require RobuxShopController on click
+	local RobuxShopController: any = nil
+	btn.MouseButton1Click:Connect(function()
+		if not RobuxShopController then
+			local Controllers = script.Parent
+			local requireOk
+			requireOk, RobuxShopController = pcall(function()
+				return require(Controllers:FindFirstChild("RobuxShopController"))
+			end)
+			if not requireOk then RobuxShopController = nil end
+		end
+		if RobuxShopController then
+			RobuxShopController:Open()
+		end
+	end)
 end
 
 ----------------------------------------------------------------------

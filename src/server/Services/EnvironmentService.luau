@@ -710,6 +710,45 @@ function EnvironmentService:_buildShopZone()
 	shopLight.Range = 25
 	shopLight.Shadows = false
 	shopLight.Parent = shopFolder:FindFirstChild("ShopCeiling")
+
+	-- Robux Shop NPC (positioned near existing Weapon Shop NPC, offset by ~10 studs)
+	-- MNTZ-01: Robux shop accessible via NPC ProximityPrompt
+	local robuxNpcPart = self:_createPart({
+		Name = "RobuxShopNPC",
+		Size = Vector3.new(2, 5, 2),
+		Position = Vector3.new(shopCenterX - 6, floorTop + 2.5, shopCenterZ + 8), -- Offset from weapon shop NPC
+		Color = Color3.fromRGB(255, 0, 170), -- NEON_MAGENTA to differentiate from cyan weapon NPC
+		Material = Enum.Material.Neon,
+		Parent = shopFolder,
+	})
+
+	-- BillboardGui above the NPC
+	local robuxBillboard = Instance.new("BillboardGui")
+	robuxBillboard.Name = "Label"
+	robuxBillboard.Size = UDim2.new(5, 0, 1, 0)
+	robuxBillboard.StudsOffset = Vector3.new(0, 4, 0)
+	robuxBillboard.AlwaysOnTop = false
+	robuxBillboard.Parent = robuxNpcPart
+
+	local robuxLabel = Instance.new("TextLabel")
+	robuxLabel.Name = "Text"
+	robuxLabel.Size = UDim2.new(1, 0, 1, 0)
+	robuxLabel.BackgroundTransparency = 1
+	robuxLabel.Text = "ROBUX SHOP"
+	robuxLabel.TextColor3 = Color3.fromRGB(255, 0, 170) -- NEON_MAGENTA
+	robuxLabel.TextScaled = true
+	robuxLabel.Font = Enum.Font.Code
+	robuxLabel.Parent = robuxBillboard
+
+	-- ProximityPrompt for Robux Shop interaction
+	local robuxPrompt = Instance.new("ProximityPrompt")
+	robuxPrompt.Name = "ProximityPrompt"
+	robuxPrompt.ActionText = "Open Robux Shop"
+	robuxPrompt.ObjectText = "Robux Shop"
+	robuxPrompt.MaxActivationDistance = 10
+	robuxPrompt.HoldDuration = 0
+	robuxPrompt.RequiresLineOfSight = false
+	robuxPrompt.Parent = robuxNpcPart
 end
 
 --[[
