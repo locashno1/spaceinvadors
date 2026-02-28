@@ -628,6 +628,40 @@ GameConfig.MULTIPLAYER = {
 }
 
 ----------------------------------------------------------------------
+-- Phase 9: Monetization
+----------------------------------------------------------------------
+
+GameConfig.MONETIZATION = {
+	-- Developer Product IDs (placeholder 0 -- replace with real IDs from Roblox Creator Dashboard)
+	DOLLAR_PACKS = {
+		{ productId = 0, amount = 100, robux = 49, label = "100 Dollars" },
+		{ productId = 0, amount = 300, robux = 99, label = "300 Dollars (+20%)" },
+		{ productId = 0, amount = 750, robux = 199, label = "750 Dollars (+25%)" },
+		{ productId = 0, amount = 2000, robux = 399, label = "2000 Dollars (+33%)" },
+	},
+	STAR_PACKS = {
+		{ productId = 0, amount = 10, robux = 49, label = "10 Stars" },
+		{ productId = 0, amount = 30, robux = 99, label = "30 Stars (+20%)" },
+		{ productId = 0, amount = 80, robux = 199, label = "80 Stars (+33%)" },
+		{ productId = 0, amount = 200, robux = 399, label = "200 Stars (+33%)" },
+	},
+
+	-- Game Pass IDs (placeholder 0 -- replace with real IDs from Roblox Creator Dashboard)
+	VIP_PASS_ID = 0,
+	CURRENCY_2X_PASS_ID = 0,
+
+	-- VIP Perks (convenience only, NO combat advantage)
+	VIP_RESPAWN_TIME = 3, -- seconds (vs. default 5s in GameConfig.PLAYER.RESPAWN_TIME)
+	VIP_LOADOUT_SLOTS = 4, -- extra loadout slot (vs. default 3)
+
+	-- ProcessReceipt settings
+	PURCHASE_ID_CACHE_SIZE = 100, -- FIFO cap for purchaseIdCache
+
+	-- Shop UI config (used by RobuxShopController in Plan 02)
+	SHOP_DISPLAY_ORDER = 65, -- Above weapon shop (60) and HUD (10)
+}
+
+----------------------------------------------------------------------
 -- Future Phase Placeholders (uncomment and fill when implementing)
 ----------------------------------------------------------------------
 

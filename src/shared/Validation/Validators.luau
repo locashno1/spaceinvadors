@@ -58,4 +58,8 @@ Validators.isNonEmptyString = t.intersection(t.string, function(value)
 	return true
 end)
 
+-- Phase 9: Monetization validators
+Validators.isProductType = t.union(t.literal("dollars"), t.literal("stars"))
+Validators.isPassType = t.union(t.literal("vip"), t.literal("2x_currency"))
+
 return Validators

@@ -517,6 +517,64 @@ Remotes.RequestCancelMatch = {
 }
 
 ----------------------------------------------------------------------
+-- Phase 9: Monetization Remotes
+----------------------------------------------------------------------
+
+-- Client requests to open the Robux shop (from HUD button or NPC proximity)
+Remotes.OpenRobuxShop = {
+	name = "OpenRobuxShop",
+	type = "Event",
+	direction = "ClientToServer",
+	validate = nil,
+	cooldown = 1.0,
+}
+
+-- Server sends Robux shop data (pack definitions, owned passes) to client
+Remotes.RobuxShopData = {
+	name = "RobuxShopData",
+	type = "Event",
+	direction = "ServerToClient",
+	validate = nil,
+	cooldown = nil,
+}
+
+-- Client requests to purchase a Developer Product (currency pack)
+Remotes.PromptRobuxPurchase = {
+	name = "PromptRobuxPurchase",
+	type = "Event",
+	direction = "ClientToServer",
+	validate = t.tuple(t.string), -- productType: "dollars" or "stars"
+	cooldown = 0.5,
+}
+
+-- Server notifies client of Robux purchase result (success/failure with details)
+Remotes.RobuxPurchaseResult = {
+	name = "RobuxPurchaseResult",
+	type = "Event",
+	direction = "ServerToClient",
+	validate = nil,
+	cooldown = nil,
+}
+
+-- Server notifies client of Game Pass ownership status (for UI updates)
+Remotes.GamePassStatus = {
+	name = "GamePassStatus",
+	type = "Event",
+	direction = "ServerToClient",
+	validate = nil,
+	cooldown = nil,
+}
+
+-- Client requests to prompt a Game Pass purchase
+Remotes.PromptGamePassPurchase = {
+	name = "PromptGamePassPurchase",
+	type = "Event",
+	direction = "ClientToServer",
+	validate = t.tuple(t.string), -- passType: "vip" or "2x_currency"
+	cooldown = 1.0,
+}
+
+----------------------------------------------------------------------
 -- Future Phase Placeholders (uncomment when implementing)
 ----------------------------------------------------------------------
 
