@@ -5,23 +5,23 @@
 See: .planning/PROJECT.md (updated 2026-02-19)
 
 **Core value:** Players experience satisfying wave-based co-op combat -- shooting aliens together on a space station must feel fun, responsive, and rewarding from the very first wave.
-**Current focus:** Phase 8: Multiplayer & Lobby -- In Progress
+**Current focus:** Phase 9: Monetization -- In Progress
 
 ## Current Position
 
-Phase: 8 of 10 (Multiplayer & Lobby)
-Plan: 2 of 3 in current phase (08-02 complete)
-Status: Executing Phase 8
-Last activity: 2026-02-25 -- Completed 08-02-PLAN.md
+Phase: 9 of 10 (Monetization)
+Plan: 1 of 2 in current phase (09-01 complete)
+Status: Executing Phase 9
+Last activity: 2026-02-28 -- Completed 09-01-PLAN.md
 
-Progress: [########..] 87%
+Progress: [########..] 88%
 
 ## Performance Metrics
 
 **Velocity:**
-- Total plans completed: 21
+- Total plans completed: 22
 - Average duration: 6 min
-- Total execution time: 2.1 hours
+- Total execution time: 2.2 hours
 
 **By Phase:**
 
@@ -35,7 +35,7 @@ Progress: [########..] 87%
 | 06-enemy-variety-bosses | 2 | 31 min | 16 min |
 
 **Recent Trend:**
-- Last 5 plans: 07-02 (5 min), 07-03 (6 min), 08-01 (7 min), 08-02 (7 min)
+- Last 5 plans: 07-03 (6 min), 08-01 (7 min), 08-02 (7 min), 09-01 (5 min)
 - Trend: Consistent fast execution (6 min avg)
 
 *Updated after each plan completion*
@@ -46,6 +46,7 @@ Progress: [########..] 87%
 | Phase 07 P03 | 6 min | 2 tasks | 5 files |
 | Phase 08 P01 | 7 min | 2 tasks | 6 files |
 | Phase 08 P02 | 7 min | 2 tasks | 6 files |
+| Phase 09 P01 | 5 min | 3 tasks | 6 files |
 
 ## Accumulated Context
 
@@ -158,6 +159,11 @@ Recent decisions affecting current work:
 - 08-02: Server role detection via PrivateServerId: reserved servers (PrivateServerId ~= "" and PrivateServerOwnerId == 0) are game servers
 - 08-02: Lobby merge polling at 5s intervals balances responsiveness with MemoryStore rate limits
 - 08-02: Profile release 0.5s before teleport prevents session lock conflicts on destination server
+- 09-01: ProcessReceipt assigned exactly once in OnStart (not OnInit) to ensure all services resolved first
+- 09-01: Manual respawn via LoadCharacter with Players.RespawnTime=999 to support per-player VIP timing (3s vs 5s)
+- 09-01: 2x multiplier guarded by source != RobuxPurchase to prevent compounding pay-to-advance
+- 09-01: VIP cosmetics use Highlight (gold/magenta) + BillboardGui nametag for visibility without combat advantage
+- 09-01: Product handlers skip registration for productId=0 placeholders to avoid runtime errors
 
 ### Pending Todos
 
@@ -169,6 +175,6 @@ None yet.
 
 ## Session Continuity
 
-Last session: 2026-02-25
-Stopped at: Completed 08-02-PLAN.md
-Resume file: .planning/phases/08-multiplayer-lobby/08-02-SUMMARY.md
+Last session: 2026-02-28
+Stopped at: Completed 09-01-PLAN.md
+Resume file: .planning/phases/09-monetization/09-01-SUMMARY.md

@@ -73,12 +73,12 @@ Requirements for initial release. Each maps to roadmap phases.
 
 ### Monetization
 
-- [ ] **MNTZ-01**: Robux shop where players can purchase Dollars with Robux
-- [ ] **MNTZ-02**: Robux shop where players can purchase Stars with Robux
-- [ ] **MNTZ-03**: VIP Game Pass with cosmetic/convenience perks (no direct power advantage)
-- [ ] **MNTZ-04**: 2x Currency Game Pass -- doubles Dollar and Star earnings
-- [ ] **MNTZ-05**: MarketplaceService ProcessReceipt handles all Robux transactions server-side with idempotency
-- [ ] **MNTZ-06**: No pay-to-win -- all weapons and gameplay content earnable through gameplay
+- [x] **MNTZ-01**: Robux shop where players can purchase Dollars with Robux
+- [x] **MNTZ-02**: Robux shop where players can purchase Stars with Robux
+- [x] **MNTZ-03**: VIP Game Pass with cosmetic/convenience perks (no direct power advantage)
+- [x] **MNTZ-04**: 2x Currency Game Pass -- doubles Dollar and Star earnings
+- [x] **MNTZ-05**: MarketplaceService ProcessReceipt handles all Robux transactions server-side with idempotency
+- [x] **MNTZ-06**: No pay-to-win -- all weapons and gameplay content earnable through gameplay
 
 ### UI / HUD
 
@@ -230,12 +230,12 @@ Which phases cover which requirements. Updated during roadmap creation.
 | MULT-05 | Phase 8 | Complete |
 | MULT-06 | Phase 8 | Complete |
 | MULT-07 | Phase 8 | Complete |
-| MNTZ-01 | Phase 9 | Pending |
-| MNTZ-02 | Phase 9 | Pending |
-| MNTZ-03 | Phase 9 | Pending |
-| MNTZ-04 | Phase 9 | Pending |
-| MNTZ-05 | Phase 9 | Pending |
-| MNTZ-06 | Phase 9 | Pending |
+| MNTZ-01 | Phase 9 | Complete |
+| MNTZ-02 | Phase 9 | Complete |
+| MNTZ-03 | Phase 9 | Complete |
+| MNTZ-04 | Phase 9 | Complete |
+| MNTZ-05 | Phase 9 | Complete |
+| MNTZ-06 | Phase 9 | Complete |
 | PLYR-01 | Phase 10 | Pending |
 | PLYR-02 | Phase 10 | Pending |
 | PLYR-03 | Phase 10 | Pending |
