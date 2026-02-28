@@ -30,6 +30,7 @@ local DataService: any = nil
 local EconomyService: any = nil
 local WaveService: any = nil
 local LeaderboardService: any = nil
+local LobbyService: any = nil
 
 ----------------------------------------------------------------------
 -- Module
@@ -140,6 +141,13 @@ function PlayerSystemsService:OnStart()
 	end)
 	if not ok then
 		LeaderboardService = nil
+	end
+
+	ok, LobbyService = pcall(function()
+		return require(ServerServices:FindFirstChild("LobbyService"))
+	end)
+	if not ok then
+		LobbyService = nil
 	end
 
 	-- Register remote handlers
@@ -680,8 +688,8 @@ end
 
 --[[
 	HandleRequestReturnToLobby: Return to lobby from GameOver state.
-	In v1, this teleports the player back to the lobby place.
-	For now, kicks the player (lobby teleport will be enhanced later).
+	Delegates to LobbyService:HandleReturnToLobby for proper teleport
+	with profile release.
 
 	@param player Player
 ]]
@@ -693,8 +701,13 @@ function PlayerSystemsService:HandleRequestReturnToLobby(player: Player)
 		return
 	end
 
-	-- In v1, kick to rejoin lobby (full teleport handled by LobbyService in Phase 8)
-	player:Kick("Returning to lobby...")
+	-- Delegate to LobbyService for proper teleport with profile release
+	if LobbyService and LobbyService.HandleReturnToLobby then
+		LobbyService:HandleReturnToLobby(player)
+	else
+		-- Fallback: kick to rejoin lobby
+		player:Kick("Returning to lobby...")
+	end
 end
 
 ----------------------------------------------------------------------

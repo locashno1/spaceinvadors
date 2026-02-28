@@ -662,6 +662,56 @@ function LobbyService:_safeTeleport(placeId: number, players: { Player }, option
 end
 
 ----------------------------------------------------------------------
+-- Return to Lobby (Phase 10: PLYR-03)
+----------------------------------------------------------------------
+
+--[[
+	HandleReturnToLobby: Teleport a player back to the lobby place (start place).
+	Releases their ProfileStore session before teleporting.
+	In Studio: warns and disconnects since teleport is not supported.
+
+	Called by PlayerSystemsService when player clicks "Zurueck zur Lobby" on
+	the Game Over screen.
+
+	@param player Player
+]]
+function LobbyService:HandleReturnToLobby(player: Player)
+	if not player or player.Parent ~= Players then
+		return
+	end
+
+	-- Studio bypass: cannot teleport in Studio
+	if self._isStudio then
+		warn("[LobbyService] Studio mode -- cannot teleport to lobby, disconnecting player")
+		player:Kick("Returning to lobby (Studio bypass)")
+		return
+	end
+
+	-- Release ProfileStore session before teleport (same pattern as Phase 8)
+	if DataService and DataService.ReleaseProfileForTeleport then
+		DataService:ReleaseProfileForTeleport(player)
+	end
+
+	-- Brief delay for session cleanup
+	task.wait(TELEPORT.PROFILE_RELEASE_DELAY)
+
+	-- Teleport player back to the lobby place (start place = game.PlaceId for lobby)
+	-- The lobby is the start place, so we use game.GameId's start place
+	-- For Roblox, the start place is accessible via game.PlaceId when on lobby
+	-- Since we are on a reserved game server, lobby is the universe start place
+	local lobbyPlaceId = game.PlaceId -- Lobby is the same place (start place of experience)
+
+	local teleportSuccess, teleportResult = pcall(function()
+		return TeleportService:Teleport(lobbyPlaceId, player)
+	end)
+
+	if not teleportSuccess then
+		warn("[LobbyService] Return to lobby teleport failed: " .. tostring(teleportResult))
+		player:Kick("Teleport to lobby failed. Please rejoin.")
+	end
+end
+
+----------------------------------------------------------------------
 -- Utility
 ----------------------------------------------------------------------
 
