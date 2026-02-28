@@ -179,12 +179,14 @@ Plans:
   3. Game Over restarts from Wave 1 but player keeps all earned currencies, weapons, and items
   4. Player can access settings menu to adjust graphics quality, audio volume, and control sensitivity
   5. Daily login rewards (7-day non-punitive cycle), redeemable promo codes, achievement badges (kill/wave milestones), and per-player highscore tracking are all functional
-**Plans**: TBD
+**Plans:** 5 plans
 
 Plans:
-- [ ] 10-01: TBD
-- [ ] 10-02: TBD
-- [ ] 10-03: TBD
+- [ ] 10-01-PLAN.md -- Server foundation: GameConfig Phase 10 constants, RemoteDefinitions, PlayerSystemsService (daily rewards, promo codes, achievements, checkpoints), LeaderboardService (OrderedDataStore rankings), WaveService restart/game-over integration
+- [ ] 10-02-PLAN.md -- Game Over & Settings: GameOverController (stats display, highscore comparison, Nochmal/Lobby buttons), SettingsController (graphics, audio, sensitivity sliders with persistence)
+- [ ] 10-03-PLAN.md -- Daily Rewards & Achievements UI: DailyRewardController (7-day calendar popup, promo code entry), AchievementController (unlock toasts, achievement panel with progress)
+- [ ] 10-04-PLAN.md -- Tutorial system: TutorialService (isolated 2-wave tutorial, NPC Kommandant dialogue), TutorialController (dialogue UI, typewriter effect, tutorial overlay), Kommandant NPC in lobby
+- [ ] 10-05-PLAN.md -- Leaderboard & Checkpoints: LeaderboardController (3-tab lobby leaderboard), checkpoint resume integration in LobbyController/LobbyService
 
 ## Progress
 
