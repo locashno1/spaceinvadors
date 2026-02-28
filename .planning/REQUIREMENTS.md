@@ -107,13 +107,13 @@ Requirements for initial release. Each maps to roadmap phases.
 ### Player Systems
 
 - [ ] **PLYR-01**: Tutorial waves (1-2 guided waves) teaching movement, shooting, and shop for new players
-- [ ] **PLYR-02**: Wave checkpoint system -- player can resume from last boss wave beaten (wave 10, 20, etc.)
+- [x] **PLYR-02**: Wave checkpoint system -- player can resume from last boss wave beaten (wave 10, 20, etc.)
 - [ ] **PLYR-03**: Game Over restarts from Wave 1 -- player keeps all earned currencies, weapons, and items
-- [ ] **PLYR-04**: Settings menu with graphics quality, audio volume, control sensitivity options
-- [ ] **PLYR-05**: Daily login rewards on 7-day non-punitive cycle (no penalty for missed days)
-- [ ] **PLYR-06**: Promo codes system redeemable for currencies and items
-- [ ] **PLYR-07**: Achievement/badge system using Roblox BadgeService (kill milestones, wave milestones, etc.)
-- [ ] **PLYR-08**: Persistent highscore tracking per player
+- [x] **PLYR-04**: Settings menu with graphics quality, audio volume, control sensitivity options
+- [x] **PLYR-05**: Daily login rewards on 7-day non-punitive cycle (no penalty for missed days)
+- [x] **PLYR-06**: Promo codes system redeemable for currencies and items
+- [x] **PLYR-07**: Achievement/badge system using Roblox BadgeService (kill milestones, wave milestones, etc.)
+- [x] **PLYR-08**: Persistent highscore tracking per player
 
 ## v2 Requirements
 
@@ -237,13 +237,13 @@ Which phases cover which requirements. Updated during roadmap creation.
 | MNTZ-05 | Phase 9 | Complete |
 | MNTZ-06 | Phase 9 | Complete |
 | PLYR-01 | Phase 10 | Pending |
-| PLYR-02 | Phase 10 | Pending |
+| PLYR-02 | Phase 10 | Complete |
 | PLYR-03 | Phase 10 | Pending |
-| PLYR-04 | Phase 10 | Pending |
-| PLYR-05 | Phase 10 | Pending |
-| PLYR-06 | Phase 10 | Pending |
-| PLYR-07 | Phase 10 | Pending |
-| PLYR-08 | Phase 10 | Pending |
+| PLYR-04 | Phase 10 | Complete |
+| PLYR-05 | Phase 10 | Complete |
+| PLYR-06 | Phase 10 | Complete |
+| PLYR-07 | Phase 10 | Complete |
+| PLYR-08 | Phase 10 | Complete |
 
 **Coverage:**
 - v1 requirements: 81 total

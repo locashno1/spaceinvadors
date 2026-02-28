@@ -5,23 +5,23 @@
 See: .planning/PROJECT.md (updated 2026-02-19)
 
 **Core value:** Players experience satisfying wave-based co-op combat -- shooting aliens together on a space station must feel fun, responsive, and rewarding from the very first wave.
-**Current focus:** Phase 9: Monetization -- Complete
+**Current focus:** Phase 10: Player Systems & Polish -- In Progress
 
 ## Current Position
 
-Phase: 9 of 10 (Monetization)
-Plan: 2 of 2 in current phase (09-02 complete)
-Status: Phase 9 Complete
-Last activity: 2026-02-28 -- Completed 09-02-PLAN.md
+Phase: 10 of 10 (Player Systems & Polish)
+Plan: 1 of 5 in current phase (10-01 complete)
+Status: Phase 10 In Progress
+Last activity: 2026-02-28 -- Completed 10-01-PLAN.md
 
-Progress: [#########.] 92%
+Progress: [#########.] 93%
 
 ## Performance Metrics
 
 **Velocity:**
-- Total plans completed: 23
+- Total plans completed: 24
 - Average duration: 6 min
-- Total execution time: 2.3 hours
+- Total execution time: 2.4 hours
 
 **By Phase:**
 
@@ -35,7 +35,7 @@ Progress: [#########.] 92%
 | 06-enemy-variety-bosses | 2 | 31 min | 16 min |
 
 **Recent Trend:**
-- Last 5 plans: 08-01 (7 min), 08-02 (7 min), 09-01 (5 min), 09-02 (5 min)
+- Last 5 plans: 08-02 (7 min), 09-01 (5 min), 09-02 (5 min), 10-01 (6 min)
 - Trend: Consistent fast execution (6 min avg)
 
 *Updated after each plan completion*
@@ -48,6 +48,7 @@ Progress: [#########.] 92%
 | Phase 08 P02 | 7 min | 2 tasks | 6 files |
 | Phase 09 P01 | 5 min | 3 tasks | 6 files |
 | Phase 09 P02 | 5 min | 2 tasks | 3 files |
+| Phase 10 P01 | 6 min | 2 tasks | 7 files |
 
 ## Accumulated Context
 
@@ -170,6 +171,12 @@ Recent decisions affecting current work:
 - 09-02: ProximityPrompt.Triggered connected on client side to keep all shop logic centralized in RobuxShopController
 - 09-02: Placeholder packs (productId=0) rendered grayed out with COMING SOON instead of hidden
 - 09-02: Game Pass cards show BUY without inline price -- Roblox native dialog shows actual price
+- 10-01: UTC date comparison via os.date("!%Y-%m-%d") for daily reward clock manipulation prevention
+- 10-01: Promo codes stored in GameConfig for v1 simplicity (not external API)
+- 10-01: Badge awarding always task.spawn + pcall to prevent blocking game loop
+- 10-01: Leaderboard uses SetAsync on game over (not UpdateAsync) for simplicity
+- 10-01: Settings handler clamps values to per-key ranges instead of rejecting
+- 10-01: GameOverData fired from PlayerSystemsService via OnGameOver signal (not WaveService directly)
 
 ### Pending Todos
 
@@ -182,5 +189,5 @@ None yet.
 ## Session Continuity
 
 Last session: 2026-02-28
-Stopped at: Completed 09-02-PLAN.md
-Resume file: .planning/phases/09-monetization/09-02-SUMMARY.md
+Stopped at: Completed 10-01-PLAN.md
+Resume file: .planning/phases/10-player-systems-polish/10-01-SUMMARY.md
