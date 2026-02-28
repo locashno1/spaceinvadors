@@ -30,6 +30,7 @@ local RemoteService: any = nil
 local DataService: any = nil
 local WaveService: any = nil
 local WeaponService: any = nil
+local MonetizationService: any = nil
 
 ----------------------------------------------------------------------
 -- Module
@@ -104,6 +105,13 @@ function EconomyService:OnStart()
 	end)
 	if not ok then
 		WeaponService = nil
+	end
+
+	ok, MonetizationService = pcall(function()
+		return require(ServerServices:FindFirstChild("MonetizationService"))
+	end)
+	if not ok then
+		MonetizationService = nil
 	end
 
 	-- Register purchase remote handlers
@@ -196,16 +204,29 @@ function EconomyService:AwardDollars(player: Player, amount: number, source: str
 	if amount <= 0 then return end
 	if not DataService then return end
 
+	-- Apply 2x Currency multiplier for gameplay sources (NOT Robux purchases)
+	local actualAmount = amount
+	if source ~= "RobuxPurchase" then
+		if MonetizationService and MonetizationService.Has2xCurrency then
+			local has2xOk, has2x = pcall(function()
+				return MonetizationService:Has2xCurrency(player)
+			end)
+			if has2xOk and has2x then
+				actualAmount = amount * 2
+			end
+		end
+	end
+
 	local newBalance = 0
 	DataService:UpdateData(player, function(data)
-		data.dollars = (data.dollars or 0) + amount
-		data.stats.totalDollarsEarned = (data.stats.totalDollarsEarned or 0) + amount
+		data.dollars = (data.dollars or 0) + actualAmount
+		data.stats.totalDollarsEarned = (data.stats.totalDollarsEarned or 0) + actualAmount
 		newBalance = data.dollars
 	end)
 
-	-- Notify client of updated balance
+	-- Notify client of updated balance (actualAmount so client shows correct delta)
 	if RemoteService then
-		RemoteService:FireClient("CurrencyUpdate", player, "dollars", newBalance, amount)
+		RemoteService:FireClient("CurrencyUpdate", player, "dollars", newBalance, actualAmount)
 	end
 end
 
@@ -221,16 +242,29 @@ function EconomyService:AwardStars(player: Player, amount: number, source: strin
 	if amount <= 0 then return end
 	if not DataService then return end
 
+	-- Apply 2x Currency multiplier for gameplay sources (NOT Robux purchases)
+	local actualAmount = amount
+	if source ~= "RobuxPurchase" then
+		if MonetizationService and MonetizationService.Has2xCurrency then
+			local has2xOk, has2x = pcall(function()
+				return MonetizationService:Has2xCurrency(player)
+			end)
+			if has2xOk and has2x then
+				actualAmount = amount * 2
+			end
+		end
+	end
+
 	local newBalance = 0
 	DataService:UpdateData(player, function(data)
-		data.stars = (data.stars or 0) + amount
-		data.stats.totalStarsEarned = (data.stats.totalStarsEarned or 0) + amount
+		data.stars = (data.stars or 0) + actualAmount
+		data.stats.totalStarsEarned = (data.stats.totalStarsEarned or 0) + actualAmount
 		newBalance = data.stars
 	end)
 
-	-- Notify client of updated balance
+	-- Notify client of updated balance (actualAmount so client shows correct delta)
 	if RemoteService then
-		RemoteService:FireClient("CurrencyUpdate", player, "stars", newBalance, amount)
+		RemoteService:FireClient("CurrencyUpdate", player, "stars", newBalance, actualAmount)
 	end
 end
 
