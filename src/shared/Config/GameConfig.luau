@@ -662,9 +662,45 @@ GameConfig.MONETIZATION = {
 }
 
 ----------------------------------------------------------------------
--- Future Phase Placeholders (uncomment and fill when implementing)
+-- Phase 10: Player Systems & Polish
 ----------------------------------------------------------------------
 
--- Phase 4: Weapon Stats (ACTIVE -- see WEAPONS table above)
+GameConfig.DAILY_REWARDS = {
+	{ dollars = 25, stars = 0 },   -- Day 1
+	{ dollars = 50, stars = 0 },   -- Day 2
+	{ dollars = 0, stars = 5 },    -- Day 3
+	{ dollars = 75, stars = 0 },   -- Day 4
+	{ dollars = 0, stars = 10 },   -- Day 5
+	{ dollars = 100, stars = 5 },  -- Day 6
+	{ dollars = 150, stars = 15 }, -- Day 7 (jackpot day)
+}
+
+GameConfig.PROMO_CODES = {
+	LAUNCH2026 = { dollars = 100, stars = 10, expires = "2026-06-01" },
+	GALACTIC = { dollars = 50, stars = 5, expires = "2026-12-31" },
+	DEFENDER = { dollars = 200, stars = 0, expires = "2027-01-01" },
+}
+
+GameConfig.TUTORIAL = {
+	ENABLED = true,
+	WAVE_1_ENEMY_COUNT = 5,
+	WAVE_2_ENEMY_COUNT = 3,
+	ENEMY_HP_MULTIPLIER = 0.5,
+	NPC_DIALOGUE_DELAY = 3,
+}
+
+GameConfig.LEADERBOARD = {
+	TOP_COUNT = 50,
+	CACHE_INTERVAL = 60,
+	CATEGORIES = { "HighestWave", "TotalKills", "BestRoundScore" },
+}
+
+GameConfig.SETTINGS = {
+	GRAPHICS_MIN = 1, GRAPHICS_MAX = 10, GRAPHICS_DEFAULT = 5,
+	AUDIO_MIN = 0, AUDIO_MAX = 100, AUDIO_DEFAULT = 80,
+	MUSIC_MIN = 0, MUSIC_MAX = 100, MUSIC_DEFAULT = 70,
+	SFX_MIN = 0, SFX_MAX = 100, SFX_DEFAULT = 90,
+	SENSITIVITY_MIN = 1, SENSITIVITY_MAX = 10, SENSITIVITY_DEFAULT = 5,
+}
 
 return GameConfig

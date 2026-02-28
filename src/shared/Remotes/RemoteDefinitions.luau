@@ -575,16 +575,124 @@ Remotes.PromptGamePassPurchase = {
 }
 
 ----------------------------------------------------------------------
--- Future Phase Placeholders (uncomment when implementing)
+-- Phase 10: Player Systems & Polish Remotes
 ----------------------------------------------------------------------
 
--- Phase 10: Settings Remotes
--- Remotes.UpdateSettings = {
--- 	name = "UpdateSettings",
--- 	type = "Event",
--- 	direction = "ClientToServer",
--- 	validate = t.tuple(t.string, t.number), -- settingKey, value
--- 	cooldown = 0.5,
--- }
+-- Client claims daily reward (no args)
+Remotes.ClaimDailyReward = {
+	name = "ClaimDailyReward",
+	type = "Event",
+	direction = "ClientToServer",
+	validate = nil, -- no arguments
+	cooldown = 1.0,
+}
+
+-- Server sends daily reward result to client
+Remotes.DailyRewardResult = {
+	name = "DailyRewardResult",
+	type = "Event",
+	direction = "ServerToClient",
+	validate = nil,
+	cooldown = nil,
+}
+
+-- Server sends daily reward status on join
+Remotes.DailyRewardStatus = {
+	name = "DailyRewardStatus",
+	type = "Event",
+	direction = "ServerToClient",
+	validate = nil,
+	cooldown = nil,
+}
+
+-- Client submits promo code for redemption
+Remotes.RedeemCode = {
+	name = "RedeemCode",
+	type = "Event",
+	direction = "ClientToServer",
+	validate = t.tuple(t.string),
+	cooldown = 1.0,
+}
+
+-- Server sends promo code result to client
+Remotes.RedeemCodeResult = {
+	name = "RedeemCodeResult",
+	type = "Event",
+	direction = "ServerToClient",
+	validate = nil,
+	cooldown = nil,
+}
+
+-- Server notifies client of achievement unlock (for popup)
+Remotes.AchievementUnlocked = {
+	name = "AchievementUnlocked",
+	type = "Event",
+	direction = "ServerToClient",
+	validate = nil,
+	cooldown = nil,
+}
+
+-- Client requests leaderboard data for a category
+Remotes.RequestLeaderboard = {
+	name = "RequestLeaderboard",
+	type = "Event",
+	direction = "ClientToServer",
+	validate = t.tuple(Validators.isLeaderboardCategory),
+	cooldown = 1.0,
+}
+
+-- Server sends leaderboard data to client
+Remotes.LeaderboardData = {
+	name = "LeaderboardData",
+	type = "Event",
+	direction = "ServerToClient",
+	validate = nil,
+	cooldown = nil,
+}
+
+-- Client updates a setting (fire-and-forget persistence)
+Remotes.UpdateSettings = {
+	name = "UpdateSettings",
+	type = "Event",
+	direction = "ClientToServer",
+	validate = t.tuple(Validators.isSettingsKey, Validators.isSettingsValue),
+	cooldown = 0.5,
+}
+
+-- Server sends game over data to all clients
+Remotes.GameOverData = {
+	name = "GameOverData",
+	type = "Event",
+	direction = "ServerToClient",
+	validate = nil,
+	cooldown = nil,
+}
+
+-- Client requests game restart from GameOver state
+Remotes.RequestRestart = {
+	name = "RequestRestart",
+	type = "Event",
+	direction = "ClientToServer",
+	validate = nil, -- no arguments
+	cooldown = 2.0,
+}
+
+-- Client requests return to lobby from GameOver state
+Remotes.RequestReturnToLobby = {
+	name = "RequestReturnToLobby",
+	type = "Event",
+	direction = "ClientToServer",
+	validate = nil, -- no arguments
+	cooldown = 2.0,
+}
+
+-- Server notifies client of checkpoint saved
+Remotes.CheckpointUpdate = {
+	name = "CheckpointUpdate",
+	type = "Event",
+	direction = "ServerToClient",
+	validate = nil,
+	cooldown = nil,
+}
 
 return Remotes

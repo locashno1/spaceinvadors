@@ -61,6 +61,7 @@ export type PlayerData = {
 		graphicsQuality: number, -- 1-10
 		audioVolume: number, -- 0-100
 		musicVolume: number, -- 0-100
+		sfxVolume: number, -- 0-100
 		controlSensitivity: number, -- 1-10
 	},
 
@@ -125,6 +126,7 @@ PlayerTemplate.DEFAULT_DATA: PlayerData = {
 		graphicsQuality = 7,
 		audioVolume = 80,
 		musicVolume = 60,
+		sfxVolume = 90,
 		controlSensitivity = 5,
 	},
 

@@ -62,4 +62,28 @@ end)
 Validators.isProductType = t.union(t.literal("dollars"), t.literal("stars"))
 Validators.isPassType = t.union(t.literal("vip"), t.literal("2x_currency"))
 
+-- Phase 10: Player Systems validators
+
+-- Leaderboard category validator (matches GameConfig.LEADERBOARD.CATEGORIES)
+Validators.isLeaderboardCategory = t.union(
+	t.literal("HighestWave"),
+	t.literal("TotalKills"),
+	t.literal("BestRoundScore")
+)
+
+-- Settings key validator (matches PlayerTemplate.settings fields)
+Validators.isSettingsKey = t.union(
+	t.literal("graphicsQuality"),
+	t.literal("audioVolume"),
+	t.literal("musicVolume"),
+	t.literal("sfxVolume"),
+	t.literal("controlSensitivity")
+)
+
+-- Settings value validator (broad range; service validates per-key)
+Validators.isSettingsValue = t.numberConstrained(0, 100)
+
+-- Promo code validator (basic type check; actual validation is server-side)
+Validators.isPromoCode = t.string
+
 return Validators
