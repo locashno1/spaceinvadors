@@ -10,18 +10,18 @@ See: .planning/PROJECT.md (updated 2026-02-19)
 ## Current Position
 
 Phase: 10 of 10 (Player Systems & Polish)
-Plan: 1 of 5 in current phase (10-01 complete)
+Plan: 4 of 5 in current phase (10-04 complete)
 Status: Phase 10 In Progress
-Last activity: 2026-02-28 -- Completed 10-01-PLAN.md
+Last activity: 2026-02-28 -- Completed 10-04-PLAN.md
 
-Progress: [#########.] 93%
+Progress: [#########.] 96%
 
 ## Performance Metrics
 
 **Velocity:**
-- Total plans completed: 24
+- Total plans completed: 25
 - Average duration: 6 min
-- Total execution time: 2.4 hours
+- Total execution time: 2.5 hours
 
 **By Phase:**
 
@@ -35,8 +35,8 @@ Progress: [#########.] 93%
 | 06-enemy-variety-bosses | 2 | 31 min | 16 min |
 
 **Recent Trend:**
-- Last 5 plans: 08-02 (7 min), 09-01 (5 min), 09-02 (5 min), 10-01 (6 min)
-- Trend: Consistent fast execution (6 min avg)
+- Last 5 plans: 09-01 (5 min), 09-02 (5 min), 10-01 (6 min), 10-04 (5 min)
+- Trend: Consistent fast execution (5 min avg)
 
 *Updated after each plan completion*
 | Phase 06 P01 | 14 min | 2 tasks | 5 files |
@@ -49,6 +49,7 @@ Progress: [#########.] 93%
 | Phase 09 P01 | 5 min | 3 tasks | 6 files |
 | Phase 09 P02 | 5 min | 2 tasks | 3 files |
 | Phase 10 P01 | 6 min | 2 tasks | 7 files |
+| Phase 10 P04 | 5 min | 2 tasks | 4 files |
 
 ## Accumulated Context
 
@@ -177,6 +178,16 @@ Recent decisions affecting current work:
 - 10-01: Leaderboard uses SetAsync on game over (not UpdateAsync) for simplicity
 - 10-01: Settings handler clamps values to per-key ranges instead of rejecting
 - 10-01: GameOverData fired from PlayerSystemsService via OnGameOver signal (not WaveService directly)
+- 10-02: Game Over DisplayOrder 100 above all other UIs for guaranteed visibility
+- 10-02: Settings apply immediately client-side then fire-and-forget to server for zero-latency feedback
+- 10-02: Slider drag via global UserInputService.InputChanged for reliable desktop/touch tracking
+- 10-02: LobbyService.HandleReturnToLobby replaces v1 kick stub with proper TeleportService + profile release
+- 10-02: Settings DisplayOrder 90 allows in-game access without pausing gameplay
+- 10-04: Tutorial enemies use negative IDs to avoid collision with EnemyService's sequential positive IDs
+- 10-04: _isTutorialEnemy flag in enemy data enables economy/achievement/checkpoint isolation
+- 10-04: Shop interaction detected by listening on OpenShop, PurchaseWeapon, OpenRobuxShop remotes
+- 10-04: Kommandant NPC placed near shooting range entrance in lobby for natural discoverability
+- 10-04: Typewriter dialogue at 30 chars/second with click/touch-to-skip interruption
 
 ### Pending Todos
 
@@ -189,5 +200,5 @@ None yet.
 ## Session Continuity
 
 Last session: 2026-02-28
-Stopped at: Completed 10-01-PLAN.md
-Resume file: .planning/phases/10-player-systems-polish/10-01-SUMMARY.md
+Stopped at: Completed 10-04-PLAN.md
+Resume file: .planning/phases/10-player-systems-polish/10-04-SUMMARY.md

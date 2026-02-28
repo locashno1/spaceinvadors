@@ -106,7 +106,7 @@ Requirements for initial release. Each maps to roadmap phases.
 
 ### Player Systems
 
-- [ ] **PLYR-01**: Tutorial waves (1-2 guided waves) teaching movement, shooting, and shop for new players
+- [x] **PLYR-01**: Tutorial waves (1-2 guided waves) teaching movement, shooting, and shop for new players
 - [x] **PLYR-02**: Wave checkpoint system -- player can resume from last boss wave beaten (wave 10, 20, etc.)
 - [ ] **PLYR-03**: Game Over restarts from Wave 1 -- player keeps all earned currencies, weapons, and items
 - [x] **PLYR-04**: Settings menu with graphics quality, audio volume, control sensitivity options
@@ -236,7 +236,7 @@ Which phases cover which requirements. Updated during roadmap creation.
 | MNTZ-04 | Phase 9 | Complete |
 | MNTZ-05 | Phase 9 | Complete |
 | MNTZ-06 | Phase 9 | Complete |
-| PLYR-01 | Phase 10 | Pending |
+| PLYR-01 | Phase 10 | Complete |
 | PLYR-02 | Phase 10 | Complete |
 | PLYR-03 | Phase 10 | Pending |
 | PLYR-04 | Phase 10 | Complete |
