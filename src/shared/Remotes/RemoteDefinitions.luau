@@ -659,6 +659,51 @@ Remotes.UpdateSettings = {
 	cooldown = 0.5,
 }
 
+-- Client requests to start the tutorial
+Remotes.RequestTutorial = {
+	name = "RequestTutorial",
+	type = "Event",
+	direction = "ClientToServer",
+	validate = nil, -- no arguments
+	cooldown = 1.0,
+}
+
+-- Server sends tutorial state updates to client
+Remotes.TutorialState = {
+	name = "TutorialState",
+	type = "Event",
+	direction = "ServerToClient",
+	validate = nil,
+	cooldown = nil,
+}
+
+-- Server sends NPC dialogue messages to client
+Remotes.TutorialDialogue = {
+	name = "TutorialDialogue",
+	type = "Event",
+	direction = "ServerToClient",
+	validate = nil,
+	cooldown = nil,
+}
+
+-- Server signals tutorial completed to client
+Remotes.TutorialComplete = {
+	name = "TutorialComplete",
+	type = "Event",
+	direction = "ServerToClient",
+	validate = nil,
+	cooldown = nil,
+}
+
+-- Server notifies client of tutorial-specific enemy spawn
+Remotes.TutorialEnemySpawned = {
+	name = "TutorialEnemySpawned",
+	type = "Event",
+	direction = "ServerToClient",
+	validate = nil,
+	cooldown = nil,
+}
+
 -- Server sends game over data to all clients
 Remotes.GameOverData = {
 	name = "GameOverData",

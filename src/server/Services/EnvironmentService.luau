@@ -1604,7 +1604,105 @@ function EnvironmentService:_buildLobbyZone()
 	shopLabel.Parent = shopBillboard
 
 	-- ======================================
-	-- 8. Atmosphere lighting
+	-- 8. Kommandant NPC (Tutorial guide)
+	-- ======================================
+
+	local kommandantFolder = Instance.new("Folder")
+	kommandantFolder.Name = "KommandantNPC"
+	kommandantFolder.Parent = lobbyFolder
+
+	-- Position near the shooting range entrance, visible from main lobby
+	local kommandantX = -25
+	local kommandantZ = hangarStartZ + 60
+
+	-- Body (block torso)
+	local npcBody = self:_createPart({
+		Name = "KommandantBody",
+		Size = Vector3.new(2.5, 3, 1.5),
+		Position = Vector3.new(kommandantX, floorTop + 3.5, kommandantZ),
+		Color = Color3.fromRGB(30, 50, 80), -- Dark blue uniform
+		Parent = kommandantFolder,
+	})
+
+	-- Head (sphere)
+	local npcHead = Instance.new("Part")
+	npcHead.Name = "KommandantHead"
+	npcHead.Shape = Enum.PartType.Ball
+	npcHead.Anchored = true
+	npcHead.Material = Enum.Material.SmoothPlastic
+	npcHead.Color = Color3.fromRGB(200, 170, 140) -- Skin tone
+	npcHead.Size = Vector3.new(1.8, 1.8, 1.8)
+	npcHead.Position = Vector3.new(kommandantX, floorTop + 5.9, kommandantZ)
+	npcHead.Parent = kommandantFolder
+
+	-- Left leg
+	self:_createPart({
+		Name = "KommandantLegL",
+		Size = Vector3.new(0.8, 2, 0.8),
+		Position = Vector3.new(kommandantX - 0.5, floorTop + 1, kommandantZ),
+		Color = Color3.fromRGB(25, 25, 35), -- Dark pants
+		Parent = kommandantFolder,
+	})
+
+	-- Right leg
+	self:_createPart({
+		Name = "KommandantLegR",
+		Size = Vector3.new(0.8, 2, 0.8),
+		Position = Vector3.new(kommandantX + 0.5, floorTop + 1, kommandantZ),
+		Color = Color3.fromRGB(25, 25, 35),
+		Parent = kommandantFolder,
+	})
+
+	-- Neon cyan accents on body (shoulder stripes matching station aesthetic)
+	self:_createNeonStrip({
+		position = Vector3.new(kommandantX, floorTop + 4.8, kommandantZ),
+		size = Vector3.new(2.5, T, 1.5),
+		color = C.CYAN,
+		parent = kommandantFolder,
+		brightness = 1.2,
+		range = 6,
+	})
+
+	-- Belt neon accent (cyan)
+	self:_createNeonStrip({
+		position = Vector3.new(kommandantX, floorTop + 2.1, kommandantZ),
+		size = Vector3.new(2.5, T, 1.5),
+		color = C.CYAN,
+		parent = kommandantFolder,
+		brightness = 0.8,
+		range = 4,
+	})
+
+	-- BillboardGui overhead showing "Kommandant" name label
+	local kommandantBillboard = Instance.new("BillboardGui")
+	kommandantBillboard.Name = "KommandantLabel"
+	kommandantBillboard.Size = UDim2.new(5, 0, 1, 0)
+	kommandantBillboard.StudsOffset = Vector3.new(0, 4, 0)
+	kommandantBillboard.AlwaysOnTop = false
+	kommandantBillboard.Parent = npcHead
+
+	local kommandantLabel = Instance.new("TextLabel")
+	kommandantLabel.Name = "Text"
+	kommandantLabel.Size = UDim2.new(1, 0, 1, 0)
+	kommandantLabel.BackgroundTransparency = 1
+	kommandantLabel.Text = "Kommandant"
+	kommandantLabel.TextColor3 = Color3.fromRGB(255, 200, 50) -- Gold name
+	kommandantLabel.TextScaled = true
+	kommandantLabel.Font = Enum.Font.Code
+	kommandantLabel.Parent = kommandantBillboard
+
+	-- ProximityPrompt: "Tutorial starten"
+	local tutorialPrompt = Instance.new("ProximityPrompt")
+	tutorialPrompt.Name = "TutorialPrompt"
+	tutorialPrompt.ActionText = "Tutorial starten"
+	tutorialPrompt.ObjectText = "Kommandant"
+	tutorialPrompt.MaxActivationDistance = 10
+	tutorialPrompt.HoldDuration = 0
+	tutorialPrompt.RequiresLineOfSight = false
+	tutorialPrompt.Parent = npcBody
+
+	-- ======================================
+	-- 9. Atmosphere lighting
 	-- ======================================
 
 	-- Main hangar ceiling lights (bright PointLights on ceiling)
